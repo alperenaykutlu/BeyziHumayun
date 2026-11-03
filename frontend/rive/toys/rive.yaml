@@ -1,0 +1,4 @@
+name: toy_display
+main: ToyDisplay
+output:
+  dir: build

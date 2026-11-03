@@ -1,0 +1,4 @@
+name: menu_play_stage
+main: PlayStage
+output:
+  dir: build

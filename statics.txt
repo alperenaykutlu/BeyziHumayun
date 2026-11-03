@@ -1,0 +1,978 @@
+# STATISTICS SYSTEM — MASTER TECHNICAL SPECIFICATION
+
+## Beyz-i Hümayun | Flutter + Dart Backend + Firebase Firestore
+
+## 1. GENEL AMAÇ
+
+İstatistik sistemi, oyuncunun Beyz-i Hümayun içerisindeki bütün oyun faaliyetlerini, yumurta kırma performansını, bulmaca başarılarını, koleksiyon ilerlemesini, oyun sürelerini ve kazanılan ödülleri takip edebileceği bağımsız bir modül olarak geliştirilmelidir.
+
+Sistem yalnızca istatistik gösteren bir ekran olmamalıdır. Oyun içerisindeki farklı modüllerden gelen verileri toplayan, doğrulayan, işleyen, saklayan ve kullanıcıya anlamlı şekilde sunan bir altyapıya sahip olmalıdır.
+
+Temel gereksinimler:
+
+- Kullanıcının toplam ve dönemsel oyun istatistikleri görüntülenmelidir.
+- Yumurta türlerine ve nadirlik seviyelerine göre performans hesaplanmalıdır.
+- Beş farklı bulmaca türünün başarı istatistikleri tutulmalıdır.
+- Günlük, haftalık, aylık ve toplam oyun performansı incelenebilmelidir.
+- Oyuncak koleksiyonu ilerlemesi görüntülenmelidir.
+- Kazanılan ve kullanılan ücretsiz oyuncak hakları takip edilmelidir.
+- Kişisel rekorlar ve başarımlar gösterilmelidir.
+- Veriler Firestore üzerinde saklanmalıdır.
+- Drift aracılığıyla çevrimdışı istatistik görüntüleme desteklenmelidir.
+- Kritik hesaplamalar Dart backend tarafından gerçekleştirilmelidir.
+- Flutter arayüzünde Riverpod ile state yönetimi uygulanmalıdır.
+- İstatistik grafiklerinde `fl_chart` kullanılmalıdır.
+- Animasyonlar Rive, Lottie ve Flutter Animate ile desteklenmelidir.
+
+Temel kural: İstatistik ekranı yalnızca okuma, görüntüleme ve filtreleme işlemleri gerçekleştirmelidir. Kullanıcı bu ekran üzerinden oyun zorluğunu, bildirim zamanlarını, ödül haklarını veya oyun ilerlemesini değiştirememelidir.
+
+## 2. STATISTICS PAGE — GENEL EKRAN TASARIMI
+
+### 2.1. Genel görünüm
+
+İstatistik sayfası, uygulamanın diğer ekranlarıyla aynı görsel kimliği taşımalıdır.
+
+Tasarım özellikleri:
+
+- Mor ve altın ağırlıklı fantastik oyun teması.
+- Ahşap, kristal ve metalik çerçeve detayları.
+- Animasyonlu yumurta ikonları.
+- Özel tasarlanmış başarı kartları.
+- Dairesel ve yatay ilerleme göstergeleri.
+- İnteraktif grafikler.
+- Yumuşak geçiş animasyonları.
+- Kullanıcıya özel istatistik özetleri.
+- Mobil ekranlara uyumlu responsive yerleşim.
+
+İstatistik ekranı standart bir yönetim paneline benzememelidir. Oyun içerisindeki bir başarı ve gelişim odası hissi oluşturmalıdır.
+
+### 2.2. Sayfa yerleşimi
+
+Sayfa dikey kaydırılabilir olmalıdır.
+
+Üst bölüm:
+
+- İstatistiklerim başlığı.
+- Kullanıcı avatarı.
+- Toplam tamamlanan yumurta.
+- Toplam çözülen bulmaca.
+- Genel başarı oranı.
+- Toplam oyun süresi.
+
+Orta bölüm:
+
+- Yumurta türü istatistikleri.
+- Nadirlik seviyelerine göre dağılım.
+- Bulmaca performans grafikleri.
+- Günlük, haftalık ve aylık aktivite.
+- Kişisel rekorlar.
+
+Alt bölüm:
+
+- Oyuncak koleksiyonu ilerlemesi.
+- Ücretsiz oyuncak ödülleri.
+- Başarımlar ve rozetler.
+- Oyun geçmişi özetleri.
+
+Bütün bölümler bağımsız Flutter widget'ları olarak geliştirilmelidir.
+
+## 3. OVERVIEW STATISTICS — GENEL İSTATİSTİKLER
+
+### 3.1. İstatistik kartları
+
+Sayfanın üst bölümünde oyuncunun genel durumunu gösteren kartlar bulunmalıdır.
+
+| İstatistik             | Açıklama                            |
+| ---------------------- | ----------------------------------- |
+| `completedEggCount`    | Başarıyla tamamlanan yumurta sayısı |
+| `totalEggTaps`         | Geçerli yumurta dokunuşları         |
+| `solvedPuzzleCount`    | Çözülen bulmacalar                  |
+| `failedPuzzleAttempts` | Başarısız bulmaca denemeleri        |
+| `successRate`          | Bulmaca başarı yüzdesi              |
+| `totalPlaySeconds`     | Toplam aktif oyun süresi            |
+| `averageSolveSeconds`  | Ortalama başarılı çözüm süresi      |
+| `currentStreak`        | Mevcut doğru cevap serisi           |
+| `bestStreak`           | En yüksek doğru cevap serisi        |
+| `lastPlayedAt`         | Son oynama tarihi                   |
+
+### 3.2. Kart tasarımı
+
+Her kart:
+
+- Kendine ait ikon taşımalıdır.
+- Büyük ve okunabilir sayısal değer göstermelidir.
+- Kısa açıklama içermelidir.
+- Gerektiğinde dönemsel değişim gösterebilmelidir.
+- İlk açılışta hafif giriş animasyonu çalıştırmalıdır.
+- Veri yüklenirken skeleton görünümüne geçmelidir.
+- İnternet bağlantısı olmadığında son doğrulanmış veriyi gösterebilmelidir.
+
+### 3.3. İstatistik hesaplamaları
+
+Başarı oranı:
+
+```
+successRate =
+    successfulPuzzleAttempts
+    / resolvedPuzzleAttempts
+    * 100
+```
+
+Ortalama çözüm süresi:
+
+```
+averageSolveSeconds =
+    totalSuccessfulSolveSeconds
+    / solvedPuzzleCount
+```
+
+Ortalama yumurta dokunuşu:
+
+```
+averageEggTaps =
+    totalValidEggTaps
+    / completedEggCount
+```
+
+Sıfıra bölme durumlarında sonuç sıfır olarak gösterilmelidir.
+
+Birden fazla denemeye izin verilen sorularda deneme sayısı ile tamamlanan soru sayısı birbirinden ayrı tutulmalıdır.
+
+## 4. EGG STATISTICS — YUMURTA İSTATİSTİKLERİ
+
+### 4.1. Genel yapı
+
+Yumurta istatistikleri, oyunda tanımlanan 13 geçerli yumurta kombinasyonu üzerinden oluşturulmalıdır.
+
+| Yumurta       | Nadirlik |
+| ------------- | -------- |
+| Ornitorenk    | Bronz    |
+| Dragon        | Gümüş    |
+| Dragon        | Altın    |
+| Pterozor      | Altın    |
+| Pterozor      | Elmas    |
+| T-Rex         | Altın    |
+| T-Rex         | Elmas    |
+| Elephant Bird | Altın    |
+| Elephant Bird | Elmas    |
+| Anka          | Nadir    |
+| Anka          | Yekta    |
+| Ebabil        | Nadir    |
+| Ebabil        | Yekta    |
+
+Bu kombinasyonların dışında yumurta türü oluşturulmamalıdır.
+
+### 4.2. Yumurta istatistik kartı
+
+Her yumurta için:
+
+- Yumurta görseli.
+- Yumurta adı.
+- Nadirlik seviyesi.
+- Karşılaşma sayısı.
+- Tamamlanma sayısı.
+- Başarı oranı.
+- Ortalama tamamlanma süresi.
+- Toplam dokunuş sayısı.
+- Son tamamlanma tarihi.
+
+gösterilmelidir.
+
+Yumurta görselleri oyunun mevcut asset sisteminden alınmalıdır. İstatistik sayfası için aynı yumurtaların yeniden üretilmesine gerek olmamalıdır.
+
+### 4.3. Yumurta detay görünümü
+
+Kullanıcı yumurta kartına dokunduğunda `EggStatisticsBottomSheet` açılmalıdır.
+
+Bu bölümde yumurtanın büyük görseli, kişisel performans grafiği, tamamlanma sayısı ve geçmiş kayıtları gösterilmelidir.
+
+Yumurta yalnızca görsel olarak incelenebilmelidir. Buradan oyun başlatma, yumurta nadirliğini değiştirme veya zorluk seçme işlemi yapılmamalıdır.
+
+## 5. PUZZLE STATISTICS — BULMACA PERFORMANSI
+
+Oyunda bulunan beş bulmaca türü ayrı ayrı analiz edilmelidir.
+
+1. Matematiksel işlemler.
+2. Bilgi soruları ve kutu doldurma.
+3. Wordle benzeri kelime bulma.
+4. Karışık harfleri birleştirme.
+5. Çoktan seçmeli sorular.
+
+Her soru türü için:
+
+- Toplam karşılaşılan soru.
+- Başarıyla çözülen soru.
+- Yanlış cevap sayısı.
+- İlk denemede doğru cevap oranı.
+- Ortalama çözüm süresi.
+- En hızlı çözüm süresi.
+- En uzun çözüm süresi.
+- Mevcut başarı serisi.
+- En yüksek başarı serisi.
+
+tutulmalıdır.
+
+### 5.1. Grafikler
+
+`fl_chart` kullanılmalıdır.
+
+- `BarChart`: Soru türlerine göre başarı oranı.
+- `LineChart`: Zamana göre çözüm performansı.
+- `PieChart`: Çözülen soruların türlere göre dağılımı.
+
+Grafik verileri UI içerisinde hesaplanmamalıdır. Backend tarafından hesaplanan istatistikler DTO üzerinden alınmalı ve chart modeline dönüştürülmelidir.
+
+### 5.2. Yaş ve zorluk yönetimi
+
+Yaş kategorileri:
+
+- 0–7
+- 7–12
+- 12–16
+- 16+
+
+Kategori sınırları backend üzerinde çakışmayacak şekilde tanımlanmalıdır.
+
+Kolay, orta ve zor seviyelerine ait performans verileri tutulabilir. Ancak oyuncu istatistik sayfasından zorluk seviyesini değiştirememelidir.
+
+## 6. ACTIVITY STATISTICS — OYUN AKTİVİTESİ
+
+### 6.1. Genel yapı
+
+Oyuncunun zaman içerisindeki oyun performansı analiz edilmelidir.
+
+Desteklenecek zaman aralıkları:
+
+- Günlük.
+- Haftalık.
+- Aylık.
+- Yıllık.
+- Tüm zamanlar.
+
+Bu filtreler yalnızca istatistiklerin görüntülenmesini değiştirmelidir. Oyun ilerlemesini veya kayıtlı verileri etkilememelidir.
+
+### 6.2. Aktivite grafikleri
+
+Her dönem için aşağıdaki veriler gösterilmelidir:
+
+| Veri                 | Açıklama                 |
+| -------------------- | ------------------------ |
+| `completedEggs`      | Tamamlanan yumurta       |
+| `solvedPuzzles`      | Çözülen bulmaca          |
+| `failedAttempts`     | Başarısız denemeler      |
+| `activePlaySeconds`  | Aktif oyun süresi        |
+| `earnedDiamonds`     | Kazanılan oyun içi elmas |
+| `activeDays`         | Oyun oynanan gün sayısı  |
+| `averageSuccessRate` | Dönemsel başarı oranı    |
+
+Grafikler arasında geçiş için `SegmentedButton` veya özel tasarlanmış `StatisticsPeriodSelector` kullanılmalıdır.
+
+Günlük veriler yerel tarih dilimlerine göre gösterilmeli, backend üzerinde UTC zaman damgaları korunmalıdır.
+
+### 6.3. Oyun süresi takibi
+
+Oyun süresi yalnızca uygulamanın açık kaldığı süre olarak hesaplanmamalıdır.
+
+Aktif süre:
+
+- Yumurta kırma.
+- Bulmaca çözme.
+- Aktif oyun etkileşimleri.
+
+üzerinden hesaplanmalıdır.
+
+Uygulama arka plana geçtiğinde aktif süre sayacı durdurulmalıdır.
+
+Flutter tarafında `WidgetsBindingObserver` veya `AppLifecycleListener` kullanılmalıdır.
+
+Süre verileri manipülasyona karşı backend tarafından kontrol edilmeli; istemciden gelen süreler doğrudan güvenilir kabul edilmemelidir.
+
+## 7. COLLECTION STATISTICS — OYUNCAK KOLEKSİYONU
+
+### 7.1. Genel yapı
+
+İstatistik sayfası, mevcut Toy System ile entegre çalışmalıdır.
+
+Koleksiyon kuralları değiştirilmemelidir:
+
+- Toplam 10 raf.
+- Her rafta 10 oyuncak alanı.
+- Her alanda 10 oyuncak.
+- Toplam 1.000 oyuncak.
+- Her 10 tamamlanmış yumurtada bir alan açılması.
+- Her 100 tamamlanmış yumurtada bir ücretsiz oyuncak sipariş hakkı.
+
+### 7.2. Gösterilecek istatistikler
+
+| Alan                    | Açıklama                    |
+| ----------------------- | --------------------------- |
+| `unlockedAreaCount`     | Açılmış oyuncak alanı       |
+| `lockedAreaCount`       | Kilitli oyuncak alanı       |
+| `unlockedToyCount`      | Erişilebilir oyuncak        |
+| `collectionProgress`    | Koleksiyon açılma yüzdesi   |
+| `earnedRewardClaims`    | Kazanılan toplam ödül hakkı |
+| `consumedRewardClaims`  | Kullanılan ödül hakkı       |
+| `availableRewardClaims` | Kullanılabilir ödül hakkı   |
+| `rewardOrderCount`      | Ücretsiz ödül siparişi      |
+| `paidOrderCount`        | Ücretli oyuncak siparişi    |
+
+### 7.3. İlerleme hesaplamaları
+
+```
+unlockedAreaCount =
+    min(100, completedEggCount ~/ 10)
+
+unlockedToyCount =
+    unlockedAreaCount * 10
+
+collectionProgress =
+    unlockedAreaCount / 100 * 100
+
+earnedRewardClaims =
+    completedEggCount ~/ 100
+```
+
+Kullanılabilir ödül hakkı, kullanılan ve varsa rezerve edilmiş haklar dikkate alınarak backend tarafından hesaplanmalıdır.
+
+İstatistik ekranı bu değerleri gösterebilir ancak ödül hakkı oluşturamaz veya tüketemez.
+
+## 8. ACHIEVEMENT SYSTEM — BAŞARIMLAR
+
+### 8.1. Genel yapı
+
+Oyuncunun oyun içerisindeki belirli hedeflere ulaşması sonucunda başarımlar kazanması sağlanmalıdır.
+
+Başarımlar istatistik ekranının ayrı bir bölümünde gösterilmelidir.
+
+Örnek başarımlar:
+
+| Başarım        | Gereksinim                    |
+| -------------- | ----------------------------- |
+| İlk Çatlak     | İlk yumurtayı tamamla         |
+| Yumurtacı      | 10 yumurta tamamla            |
+| Koleksiyoncu   | 100 yumurta tamamla           |
+| Bilge          | 100 bulmaca çöz               |
+| Kusursuz Seri  | 20 doğru cevaba ulaş          |
+| Efsane Avcısı  | İlk Yekta yumurtasını tamamla |
+| Hümayun Ustası | 1.000 yumurta tamamla         |
+
+### 8.2. Achievement State
+
+Her başarım aşağıdaki durumları desteklemelidir:
+
+```
+locked
+in_progress
+completed
+claimed
+```
+
+`claimed` yalnızca ayrıca alınabilir bir başarım ödülü tanımlanmışsa kullanılmalıdır.
+
+### 8.3. Başarım kartları
+
+Her kart:
+
+- Başarım simgesi.
+- Başarım adı.
+- Açıklama.
+- İlerleme yüzdesi.
+- Kilit durumu.
+- Kazanılma tarihi.
+- Tamamlanma animasyonu.
+
+içermelidir.
+
+Başarımın kazanılması backend tarafından doğrulanmalıdır.
+
+### 8.4. Animasyonlar
+
+- Kilitli başarım: Düşük parlaklık.
+- Devam eden başarım: Animasyonlu ilerleme göstergesi.
+- Tamamlanan başarım: Altın ışık efekti.
+- Yeni kazanılan başarım: Lottie veya Rive kutlama animasyonu.
+
+Önceden kazanılmış başarımlar ekran her açıldığında yeniden kutlama animasyonu oynatmamalıdır.
+
+## 9. USER INTERFACE STATES
+
+İstatistik sayfası aşağıdaki durumları desteklemelidir.
+
+### Initial Loading
+
+- İstatistik kartları skeleton görünümünde gösterilmeli.
+- Grafik alanları placeholder içermeli.
+- Sayfanın tamamı tek bir loading animasyonuyla bloke edilmemeli.
+
+### Loaded
+
+- Genel istatistikler gösterilmeli.
+- Grafikler veriyle doldurulmalı.
+- Yumurta ve başarım kartları görüntülenmeli.
+
+### Refreshing
+
+- Kullanıcı sayfayı aşağı çekerek yenileyebilmeli.
+- Mevcut veriler gereksiz yere gizlenmemeli.
+- Güncel veri geldikten sonra ilgili widget'lar yenilenmeli.
+
+### Empty
+
+- Henüz oyun oynamamış kullanıcı için sıfır istatistik ekranı gösterilmeli.
+- Grafiklerde sahte veri kullanılmamalı.
+- Kullanıcı oyun ekranına yönlendirilebilmeli.
+
+### Offline
+
+- Drift üzerinden son doğrulanmış istatistikler gösterilmeli.
+- Son senkronizasyon zamanı belirtilmeli.
+- Gerçek zamanlı veri gerektiren işlemler sınırlandırılmalı.
+
+### Error
+
+- API hatası kullanıcıya açıklayıcı biçimde gösterilmeli.
+- Yeniden deneme seçeneği bulunmalı.
+- Cache mevcutsa eski veriler korunmalı.
+
+### Partial Failure
+
+İstatistik modülleri bağımsız yüklendiği için tek bir grafiğin başarısız olması bütün ekranı kullanılmaz hale getirmemelidir.
+
+## 10. DATA MODEL — STATISTICS SYSTEM
+
+### 10.1. Statistics Overview
+
+```
+userId
+completedEggCount
+totalValidEggTaps
+solvedPuzzleCount
+failedPuzzleAttempts
+resolvedPuzzleAttempts
+successRate
+totalPlaySeconds
+averageSolveSeconds
+currentStreak
+bestStreak
+lastPlayedAt
+updatedAt
+```
+
+### 10.2. Egg Statistics
+
+```
+userId
+eggType
+eggRarity
+encounterCount
+completedCount
+failedCount
+totalValidTaps
+totalCompletionSeconds
+averageCompletionSeconds
+lastCompletedAt
+updatedAt
+```
+
+### 10.3. Puzzle Statistics
+
+```
+userId
+puzzleType
+ageCategory
+difficulty
+attemptCount
+solvedCount
+failedCount
+firstAttemptCorrectCount
+totalSolveSeconds
+fastestSolveSeconds
+longestSolveSeconds
+currentStreak
+bestStreak
+updatedAt
+```
+
+### 10.4. Activity Statistics
+
+```
+userId
+periodStart
+periodEnd
+timezone
+completedEggCount
+solvedPuzzleCount
+failedAttemptCount
+activePlaySeconds
+earnedDiamonds
+updatedAt
+```
+
+### 10.5. Achievement
+
+```
+achievementId
+userId
+achievementType
+targetValue
+currentValue
+status
+unlockedAt
+claimedAt
+updatedAt
+```
+
+Bütün veri modelleri immutable olmalıdır.
+
+`freezed` ve `json_serializable` ile model dönüşümleri ve serialization işlemleri gerçekleştirilebilir.
+
+## 11. LOCAL DATABASE — DRIFT
+
+### 11.1. Genel amaç
+
+İstatistik ekranı çevrimdışı görüntülenebilmelidir.
+
+Drift üzerinde saklanacak veriler:
+
+- Genel istatistik özetleri.
+- Yumurta istatistikleri.
+- Bulmaca performansı.
+- Günlük aktivite özetleri.
+- Koleksiyon ilerlemesi.
+- Başarım durumları.
+- Son senkronizasyon zamanı.
+
+### 11.2. Cache politikası
+
+- Kullanıcı girişinde ilgili hesabın cache verileri yüklenmeli.
+- Backend'den başarılı cevap alındığında cache güncellenmeli.
+- Kullanıcı değiştirildiğinde önceki kullanıcının verileri gösterilmemeli.
+- Güncel olmayan veriler uygun şekilde işaretlenmeli.
+- Kritik ödül işlemlerinde cache nihai veri kaynağı olarak kullanılmamalı.
+
+Drift yalnızca yerel okuma ve önbellekleme için kullanılmalıdır.
+
+## 12. FIRESTORE & DART BACKEND
+
+### 12.1. Firestore koleksiyonları
+
+Önerilen yapı:
+
+```
+users/{userId}
+    statistics/
+        overview
+        egg_breakdown
+        puzzle_breakdown
+        collection_progress
+
+    statistics_daily/{dateKey}
+
+    achievements/{achievementId}
+
+game_events/{eventId}
+```
+
+İstatistik ekranı her açıldığında bütün `game_events` belgeleri okunmamalıdır.
+
+Bunun yerine önceden hesaplanmış aggregate belgeleri kullanılmalıdır.
+
+### 12.2. Dart Backend
+
+Dart backend aşağıdaki sorumluluklara sahip olmalıdır:
+
+- Kullanıcı kimliğini doğrulama.
+- Oyun event'lerini doğrulama.
+- Tekrarlanan event'leri engelleme.
+- Yumurta istatistiklerini güncelleme.
+- Bulmaca performansını hesaplama.
+- Günlük aktivite özetlerini oluşturma.
+- Oyun sürelerini kontrol etme.
+- Koleksiyon istatistiklerini hesaplama.
+- Başarım koşullarını doğrulama.
+- İstatistik API cevaplarını oluşturma.
+
+### 12.3. API Requirements
+
+| Method | Endpoint                          |
+| ------ | --------------------------------- |
+| GET    | `/api/v1/statistics/overview`     |
+| GET    | `/api/v1/statistics/eggs`         |
+| GET    | `/api/v1/statistics/puzzles`      |
+| GET    | `/api/v1/statistics/activity`     |
+| GET    | `/api/v1/statistics/collection`   |
+| GET    | `/api/v1/statistics/achievements` |
+
+İstatistik sorguları kullanıcı kimliği üzerinden yetkilendirilmelidir.
+
+Kullanıcı başka bir kullanıcının özel istatistiklerini görüntüleyememelidir.
+
+## 13. FLUTTER STATE MANAGEMENT
+
+### 13.1. Riverpod
+
+İstatistik modülünde temel state management çözümü `flutter_riverpod` olmalıdır.
+
+Önerilen provider yapısı:
+
+```
+statisticsOverviewProvider
+eggStatisticsProvider
+puzzleStatisticsProvider
+activityStatisticsProvider
+collectionStatisticsProvider
+achievementsProvider
+statisticsPeriodProvider
+selectedEggTypeProvider
+selectedEggRarityProvider
+```
+
+### 13.2. Provider sorumlulukları
+
+- Repository bağımlılıklarını yönetme.
+- API üzerinden istatistikleri yükleme.
+- Loading ve error durumlarını yönetme.
+- Filtre değişikliklerini işleme.
+- Gerektiğinde cache verilerini kullanma.
+- İlgili widget'ları yeniden oluşturma.
+
+Aynı modülde Riverpod ile birlikte BLoC, Provider veya Signals kullanılarak birden fazla state yönetim sistemi oluşturulmamalıdır.
+
+### 13.3. State ayrımı
+
+Sunucudan gelen istatistik verileri ile UI filtre state'i birbirinden ayrı tutulmalıdır.
+
+Örneğin:
+
+```
+Server State:
+    StatisticsOverview
+    EggStatistics
+    PuzzleStatistics
+
+UI State:
+    SelectedPeriod
+    SelectedEggType
+    SelectedRarity
+    ExpandedSection
+```
+
+Bu yaklaşım gereksiz API isteklerini ve widget rebuild işlemlerini azaltmalıdır.
+
+## 14. FLUTTER COMPONENT ARCHITECTURE
+
+Önerilen klasör yapısı:
+
+```
+lib/
+└── features/
+    └── statistics/
+        ├── data/
+        │   ├── datasources/
+        │   ├── dto/
+        │   ├── mappers/
+        │   └── repositories/
+        │
+        ├── domain/
+        │   ├── entities/
+        │   ├── repositories/
+        │   └── usecases/
+        │
+        └── presentation/
+            ├── pages/
+            │   └── statistics_page.dart
+            │
+            ├── providers/
+            │   ├── statistics_provider.dart
+            │   └── statistics_filter_provider.dart
+            │
+            └── widgets/
+                ├── statistics_header.dart
+                ├── overview_stat_card.dart
+                ├── egg_statistics_section.dart
+                ├── egg_statistics_card.dart
+                ├── egg_statistics_bottom_sheet.dart
+                ├── puzzle_performance_chart.dart
+                ├── activity_timeline_chart.dart
+                ├── collection_progress_card.dart
+                ├── reward_statistics_card.dart
+                ├── achievement_grid.dart
+                ├── achievement_card.dart
+                ├── statistics_period_selector.dart
+                ├── statistics_skeleton.dart
+                └── statistics_error_view.dart
+```
+
+Her component tek bir görsel veya işlevsel sorumluluğa sahip olmalıdır.
+
+`StatisticsPage` içerisinde bütün grafiklerin, kartların ve animasyonların kodları bir arada bulunmamalıdır.
+
+## 15. KULLANILACAK FLUTTER PAKETLERİ
+
+| Paket                    | Kullanım                              |
+| ------------------------ | ------------------------------------- |
+| `flutter_riverpod`       | İstatistik state yönetimi             |
+| `riverpod_annotation`    | Annotation tabanlı provider tanımlama |
+| `riverpod_generator`     | Provider kod üretimi                  |
+| `fl_chart`               | Aktivite ve performans grafikleri     |
+| `flutter_animate`        | Kart ve grafik animasyonları          |
+| `rive`                   | Yumurta ve başarım animasyonları      |
+| `lottie`                 | Başarım kutlama efektleri             |
+| `percent_indicator`      | İlerleme göstergeleri                 |
+| `flutter_svg`            | Vektörel ikonlar                      |
+| `cached_network_image`   | Yumurta ve oyuncak görselleri         |
+| `flutter_screenutil`     | Responsive ölçülendirme               |
+| `gap`                    | Widget boşlukları                     |
+| `auto_size_text`         | Dinamik metin boyutlandırma           |
+| `intl`                   | Tarih, süre ve sayı formatlama        |
+| `dio`                    | Backend HTTP iletişimi                |
+| `retrofit`               | Type-safe API istemcisi               |
+| `retrofit_generator`     | API istemcisi kod üretimi             |
+| `json_serializable`      | JSON dönüşümleri                      |
+| `freezed`                | Immutable modeller                    |
+| `freezed_annotation`     | Model annotation'ları                 |
+| `drift`                  | Yerel istatistik cache                |
+| `drift_dev`              | Drift kod üretimi                     |
+| `cloud_firestore`        | Bulut veri erişimi                    |
+| `firebase_auth`          | Kimlik doğrulama                      |
+| `flutter_secure_storage` | Güvenli oturum verileri               |
+| `connectivity_plus`      | Ağ bağlantısı takibi                  |
+| `logger`                 | Geliştirme logları                    |
+| `sentry_flutter`         | Hata izleme                           |
+| `build_runner`           | Kod üretim süreçleri                  |
+| `flutter_test`           | Widget ve unit testleri               |
+| `mocktail`               | Mock repository testleri              |
+| `integration_test`       | Uçtan uca testler                     |
+
+### 15.1. Paket kullanım kuralları
+
+`flutter_riverpod` bütün istatistik modülünün state yönetiminden sorumlu olmalıdır.
+
+`fl_chart` yalnızca görselleştirme katmanında kullanılmalıdır. İş kuralları chart widget'larının içerisine yazılmamalıdır.
+
+`rive` özel yumurta ve başarım animasyonlarında kullanılmalıdır. Bütün kartlarda ayrı Rive instance çalıştırılmamalıdır.
+
+`lottie` yalnızca kısa kutlama ve geçiş efektlerinde kullanılmalıdır.
+
+`flutter_animate` kartların giriş animasyonları ve basit UI geçişleri için kullanılmalıdır.
+
+`drift` son doğrulanmış verileri çevrimdışı göstermek için kullanılmalıdır.
+
+`dio` interceptor yapısıyla authentication, timeout ve hata yönetimini gerçekleştirmelidir.
+
+`retrofit` endpoint tanımlarını ve tip güvenli API erişimini sağlamalıdır.
+
+`cloud_firestore` yalnızca izin verilen veri erişimlerinde kullanılmalı; kritik istatistik güncellemeleri backend tarafından yapılmalıdır.
+
+`flutter_secure_storage` sıradan istatistik cache'i için değil, gerekli güvenli oturum bilgileri için kullanılmalıdır.
+
+## 16. ANIMATION SYSTEM
+
+### 16.1. Kart animasyonları
+
+İstatistik kartları ekrana ilk geldiğinde:
+
+- Fade-in.
+- Hafif yukarı kayma.
+- Kontrollü scale.
+- Sayısal değerlerin kısa geçiş animasyonu.
+
+uygulanabilir.
+
+### 16.2. Grafik animasyonları
+
+Grafik ilk yüklendiğinde veriler kademeli olarak görünmelidir.
+
+Dönem değiştiğinde grafik tamamen yok edilip yeniden oluşturulmamalı; mümkün olduğunda veri noktaları arasında geçiş yapılmalıdır.
+
+### 16.3. Yumurta animasyonları
+
+Yumurta kartlarında:
+
+- Idle animasyonu.
+- Hafif ışık efekti.
+- Seçim animasyonu.
+- Detay ekranına geçiş.
+
+bulunmalıdır.
+
+İstatistik sayfasında gerçek yumurta kırma işlemi çalıştırılmamalıdır.
+
+### 16.4. Performans
+
+Ekran dışındaki animasyonlar durdurulmalıdır.
+
+Sürekli çalışan ağır blur, shader ve parçacık efektlerinden kaçınılmalıdır.
+
+Animasyonlar kullanıcı etkileşimini engellememelidir.
+
+## 17. SECURITY REQUIREMENTS
+
+İstatistik sistemi aşağıdaki güvenlik kurallarını uygulamalıdır:
+
+- Kullanıcı kendi istatistiklerini görüntüleyebilmelidir.
+- Başka kullanıcıların özel verilerine erişememelidir.
+- Tamamlanan yumurta sayısını değiştirememelidir.
+- Bulmaca başarı oranını manipüle edememelidir.
+- Oyun süresini doğrudan güncelleyememelidir.
+- Ücretsiz ödül hakkı oluşturamamalıdır.
+- Başarım kilitlerini istemci üzerinden açamamalıdır.
+- Aynı oyun event'i birden fazla kez işlenmemelidir.
+- Backend bütün kritik event'leri doğrulamalıdır.
+- Firestore Security Rules uygulanmalıdır.
+- Hassas veriler loglara yazılmamalıdır.
+
+İstatistiklerin güvenilir kaynağı Flutter uygulaması değil, backend tarafından doğrulanmış oyun kayıtları olmalıdır.
+
+## 18. PERFORMANCE REQUIREMENTS
+
+- İstatistik sayfası lazy loading desteklemelidir.
+- Bütün grafikler aynı anda oluşturulmamalıdır.
+- `CustomScrollView` ve `SliverList` kullanılmalıdır.
+- Gereksiz widget rebuild işlemleri azaltılmalıdır.
+- Riverpod `select` mekanizması uygun alanlarda kullanılmalıdır.
+- Grafik verileri önceden hazırlanmalıdır.
+- Görseller cache edilmelidir.
+- Rive animasyonları kontrollü çalıştırılmalıdır.
+- Gereksiz `BackdropFilter` kullanılmamalıdır.
+- API cevapları gerektiğinde sayfalanmalıdır.
+- Büyük event kayıtları doğrudan Flutter'a gönderilmemelidir.
+- Firestore okuma maliyetleri gözetilmelidir.
+- 60 FPS hedeflenmelidir.
+
+## 19. TEST REQUIREMENTS
+
+### Unit Tests
+
+- Başarı oranı hesaplaması.
+- Ortalama çözüm süresi.
+- Yumurta istatistiklerinin hesaplanması.
+- Bulmaca türlerinin ayrıştırılması.
+- Günlük aktivite hesaplaması.
+- Koleksiyon ilerleme yüzdesi.
+- Başarım koşullarının doğrulanması.
+- Sıfıra bölme durumları.
+- Tekrarlanan event kontrolü.
+
+### Widget Tests
+
+- Genel istatistik kartları.
+- Yumurta filtreleri.
+- Grafiklerin görüntülenmesi.
+- Tarih aralığı seçimi.
+- Başarım kartları.
+- Skeleton loading.
+- Empty state.
+- Offline state.
+- Error state.
+- Responsive yerleşim.
+
+### Integration Tests
+
+- Oyun tamamlandıktan sonra istatistiğin güncellenmesi.
+- Bulmaca çözüldüğünde doğru sayacın artması.
+- Aynı event'in iki kez işlenmemesi.
+- 10 yumurtada koleksiyon alanının açılması.
+- 100 yumurtada ödül hakkının oluşması.
+- Kullanıcı yeniden giriş yaptığında verilerin korunması.
+- Çevrimdışı istatistiklerin gösterilmesi.
+- İnternet bağlantısı geri geldiğinde senkronizasyon.
+- Kullanıcı değiştiğinde hesap verilerinin ayrılması.
+
+### Golden Tests
+
+- Genel istatistik ekranı.
+- Yumurta istatistik kartı.
+- Bulmaca performans grafiği.
+- Koleksiyon ilerleme kartı.
+- Başarım kartı.
+- Boş istatistik ekranı.
+
+## 20. DEVELOPMENT RULES
+
+- Clean Architecture uygulanmalıdır.
+- Statistics Module bağımsız bir feature olmalıdır.
+- Domain katmanı Flutter widget'larına bağımlı olmamalıdır.
+- UI içerisinde kritik istatistik hesaplamaları yapılmamalıdır.
+- Riverpod tek state management çözümü olmalıdır.
+- DTO ve domain entity modelleri ayrılmalıdır.
+- Firestore üzerinde aggregate istatistikler tutulmalıdır.
+- Drift yalnızca yerel cache için kullanılmalıdır.
+- Oyun event'leri benzersiz kimlikle işlenmelidir.
+- İstatistikler backend tarafından doğrulanmalıdır.
+- Grafikler yeniden kullanılabilir component'ler olmalıdır.
+- Yumurta asset'leri mevcut oyun asset sisteminden alınmalıdır.
+- İstatistik ekranında zorluk değiştirme bulunmamalıdır.
+- Bildirim zamanlaması değiştirme seçeneği bulunmamalıdır.
+- Oyuncak ödül hakları istemci tarafından oluşturulmamalıdır.
+- Gereksiz paket tekrarlarından kaçınılmalıdır.
+- Bütün kritik işlemler test edilmelidir.
+
+## 21. ACCEPTANCE CRITERIA
+
+### Statistics Overview
+
+- Genel istatistik kartları oluşturuldu.
+- Toplam yumurta ve bulmaca sayıları doğru gösteriliyor.
+- Başarı oranı doğru hesaplanıyor.
+- Oyun süresi doğru gösteriliyor.
+- Loading, empty ve error durumları çalışıyor.
+
+### Egg Statistics
+
+- 13 geçerli yumurta kombinasyonu destekleniyor.
+- Yumurta görselleri doğru yükleniyor.
+- Tür ve nadirlik filtreleri çalışıyor.
+- Yumurta detay ekranı açılıyor.
+- Kullanıcı zorluk değiştiremiyor.
+
+### Puzzle Statistics
+
+- Beş bulmaca türü destekleniyor.
+- Başarı oranları gösteriliyor.
+- Ortalama çözüm süreleri hesaplanıyor.
+- Grafikler doğru verileri kullanıyor.
+
+### Activity Statistics
+
+- Günlük istatistikler gösteriliyor.
+- Haftalık istatistikler gösteriliyor.
+- Aylık istatistikler gösteriliyor.
+- Yıllık istatistikler gösteriliyor.
+- Tarih filtreleri doğru çalışıyor.
+
+### Collection & Achievements
+
+- Oyuncak koleksiyonu ilerlemesi gösteriliyor.
+- Ödül hakları backend verileriyle eşleşiyor.
+- Başarımlar doğru hesaplanıyor.
+- Kilitli ve açık başarımlar ayrılıyor.
+
+### Security & Performance
+
+- Kullanıcı verileri birbirinden izole.
+- İstatistikler istemciden manipüle edilemiyor.
+- Tekrarlanan event'ler engelleniyor.
+- Drift cache çalışıyor.
+- Grafikler performans sorununa yol açmıyor.
+- Unit, Widget, Golden ve Integration testleri başarılı.
+
+## 22. FINAL SYSTEM RULES
+
+KURAL 1 — DOĞRULANMIŞ İSTATİSTİK
+
+Yumurta, bulmaca, koleksiyon ve ödül istatistikleri yalnızca backend tarafından doğrulanmış veriler üzerinden oluşturulmalıdır.
+
+KURAL 2 — SALT OKUNUR İSTATİSTİK EKRANI
+
+Oyuncu istatistiklerini inceleyebilmeli ve filtreleyebilmelidir. Ancak oyun zorluğunu, bildirim zamanlarını, yumurta ilerlemesini veya ödül haklarını değiştirememelidir.
+
+KURAL 3 — KOLEKSİYON ENTEGRASYONU
+
+İstatistik sistemi, Toy System ile aynı ilerleme ve ödül kurallarını kullanmalıdır. İki modül birbirinden bağımsız hesaplamalarla çelişkili sonuçlar üretmemelidir.
+
+KURAL 4 — PERFORMANS VE ÇEVRİMDIŞI DESTEK
+
+İstatistikler önceden hesaplanmış özetlerden alınmalı, Drift ile önbelleklenmeli ve Flutter üzerinde performanslı şekilde görüntülenmelidir.
+
+SONUÇ: Statistics System; oyuncunun gelişimini, oyun performansını, yumurta koleksiyonunu, bulmaca başarılarını ve ödül ilerlemesini tek bir ekranda birleştiren, Flutter ile geliştirilmiş, Riverpod tarafından yönetilen ve Dart backend ile Firestore üzerinden doğrulanan bağımsız bir oyun analitiği modülü olmalıdır.

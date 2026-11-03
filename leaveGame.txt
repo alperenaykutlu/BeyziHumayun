@@ -1,0 +1,196 @@
+# EXIT CONFIRMATION COMPONENT — TECHNICAL SPECIFICATION
+
+## 1. AMAÇ
+
+Kullanıcı uygulamadan tamamen çıkmaya çalıştığında özel bir onay penceresi gösterilmelidir.
+
+Kullanıcı yanlışlıkla geri tuşuna bastığında veya uygulamayı kapatmaya çalıştığında oyun deneyiminin kesilmesi önlenmelidir.
+
+## 2. GÖSTERİM KOŞULLARI
+
+Exit Confirmation aşağıdaki durumlarda gösterilmelidir:
+
+- Android geri tuşuna basıldığında ve uygulamanın ana ekranındayken.
+- Uygulamanın ana ekranındaki çıkış ikonuna basıldığında.
+- Oyun içerisinden uygulamayı tamamen kapatma işlemi başlatıldığında.
+
+Aşağıdaki durumlarda gösterilmemelidir:
+
+- Sayfalar arasında gezinirken.
+- Oyuncak kataloğundan geri dönerken.
+- Ayarlar ekranından geri dönerken.
+- Bir modal veya bottom sheet kapatılırken.
+- Uygulama arka plana alındığında.
+- Telefonun ekranı kilitlendiğinde.
+- İşletim sistemi uygulamayı sonlandırdığında.
+
+## 3. UI DESIGN
+
+Ekranın merkezinde özel tasarlanmış bir confirmation dialog bulunmalıdır.
+
+Görsel özellikler:
+
+- Yuvarlatılmış köşeler.
+- Hafif gölge.
+- Oyun temasına uygun arka plan.
+- Ortada sevimli yumurta veya oyun karakteri illüstrasyonu.
+- Büyük ve okunabilir başlık.
+- Kısa açıklama.
+- İki adet aksiyon butonu.
+
+### Dialog İçeriği
+
+Başlık:
+
+**"Oyundan çıkmak istediğine emin misin?"**
+
+Açıklama:
+
+"Macera seni bekliyor! Oyundan çıkarsan bir sonraki ziyaretinde kaldığın yerden devam edebilirsin."
+
+Butonlar:
+
+1. **Oyuna Devam Et**
+2. **Oyundan Çık**
+
+Birincil görsel vurgu "Oyuna Devam Et" butonunda olmalıdır.
+
+"İptal" yerine çocukların daha kolay anlayacağı "Oyuna Devam Et" ifadesi kullanılmalıdır.
+
+## 4. BUTTON BEHAVIOR
+
+### Oyuna Devam Et
+
+- Dialog kapanır.
+- Kullanıcı mevcut ekranında kalır.
+- Oyun state'i değiştirilmez.
+- Herhangi bir oyun ilerlemesi sıfırlanmaz.
+
+### Oyundan Çık
+
+- Önce mevcut oyun state'i kontrol edilir.
+- Bekleyen yerel kayıt işlemleri tamamlanır.
+- Gerekli yerel veriler Drift veritabanına kaydedilir.
+- Bekleyen senkronizasyon işlemleri korunur.
+- Uygun olduğunda uygulama çıkış akışı işletim sistemine bırakılır.
+
+Kayıt işlemi başarısız olursa kullanıcıya hata gösterilmeli ve güvenli kayıt sağlanmadan çıkış tamamlanmamalıdır.
+
+## 5. GAME STATE PRESERVATION
+
+Uygulamadan çıkıldığında aşağıdaki bilgiler korunmalıdır:
+
+- Aktif oyuncu ID.
+- Mevcut koleksiyon.
+- Aktif yumurta.
+- Yumurta dokunma sayısı.
+- Yumurta çatlama durumu.
+- Aktif soru ID.
+- Soruya verilen cevap.
+- Soru çözüm durumu.
+- Tamamlanan oyun sayısı.
+- Elmas bakiyesi.
+- Bekleyen senkronizasyon işlemleri.
+- Son oyun oturumu.
+
+Kullanıcı uygulamayı tekrar açtığında mümkün olduğunca kaldığı yerden devam edebilmelidir.
+
+Ödeme işlemi devam ediyorsa mevcut ödeme state'i korunmalı ve tekrar ödeme başlatılmamalıdır.
+
+## 6. ANIMATION
+
+Flutter Animate kullanılmalıdır.
+
+Dialog açılırken:
+- Opacity geçişi.
+- Hafif scale animasyonu.
+- Kontrollü fade-in.
+
+Dialog kapanırken:
+- Fade-out.
+- Hafif scale-down.
+
+İllüstrasyonda hafif idle animasyonu kullanılabilir.
+
+Animasyonlar kısa ve performanslı olmalıdır.
+
+## 7. NAVIGATION INTEGRATION
+
+GoRouter navigasyon altyapısıyla entegre çalışmalıdır.
+
+Android tarafında PopScope kullanılarak geri tuşu kontrol edilmelidir.
+
+Çıkış kontrolü yalnızca uygulamanın ana route seviyesinde ve gerçekten uygulamadan çıkılacağı durumda tetiklenmelidir.
+
+Alt sayfalardaki normal geri navigasyon işlemleri engellenmemelidir.
+
+iOS'ta işletim sisteminin standart uygulama yaşam döngüsü ve navigasyon davranışı korunmalıdır. Uygulamayı zorla kapatma yöntemi kullanılmamalıdır.
+
+## 8. STATE MANAGEMENT
+
+Flutter Riverpod kullanılmalıdır.
+
+Desteklenecek state'ler:
+
+- idle
+- dialogVisible
+- checkingGameState
+- savingProgress
+- preparingExit
+- exitReady
+- error
+
+Aynı anda birden fazla exit dialog oluşturulması engellenmelidir.
+
+## 9. ERROR HANDLING
+
+Aşağıdaki durumlar yönetilmelidir:
+
+- Yerel veritabanına kayıt başarısız.
+- Aktif oyun state'i okunamıyor.
+- Bekleyen işlemler bulunuyor.
+- Senkronizasyon devam ediyor.
+- Ödeme işlemi sonuçlanmamış.
+- Dialog tekrar tekrar tetikleniyor.
+
+İnternet bağlantısı olmadığı için kullanıcı uygulamadan çıkamaz hale getirilmemelidir.
+
+Çevrimdışı oyun verileri yerel olarak güvenli şekilde kaydedilmeli ve senkronizasyon kuyruğunda korunmalıdır.
+
+## 10. KULLANILACAK PAKETLER
+
+| Paket | Kullanım |
+|---|---|
+| flutter_riverpod | Exit state yönetimi |
+| go_router | Navigasyon kontrolü |
+| flutter_animate | Dialog animasyonları |
+| drift | Oyun ilerlemesini kaydetme |
+| shared_preferences | Gerekli basit tercihler |
+| logger | Çıkış işlemlerinin loglanması |
+| flutter_test | Widget testleri |
+
+## 11. TEST REQUIREMENTS
+
+- [ ] Android geri tuşuna basıldığında dialog açılıyor.
+- [ ] Oyuna Devam Et seçeneği çalışıyor.
+- [ ] Oyundan Çık seçeneği çalışıyor.
+- [ ] Alt sayfaların normal geri navigasyonu etkilenmiyor.
+- [ ] Oyun ilerlemesi korunuyor.
+- [ ] Uygulama tekrar açıldığında oyun state'i yükleniyor.
+- [ ] Çevrimdışı çıkış destekleniyor.
+- [ ] Bekleyen ödeme işlemi yanlışlıkla tekrar başlatılmıyor.
+- [ ] Dialog birden fazla kez açılmıyor.
+- [ ] Kayıt hatasında kullanıcı bilgilendiriliyor.
+
+## 12. FINAL RULES
+
+- Exit Confirmation yalnızca uygulamadan tamamen çıkış girişiminde gösterilmelidir.
+- Sayfa navigasyonlarını engellememelidir.
+- Kullanıcıya çıkış öncesinde açık bir onay sunmalıdır.
+- Oyuncunun oyun ilerlemesi kaybolmamalıdır.
+- Çevrimdışı çıkış desteklenmelidir.
+- Android ve iOS yaşam döngüsü kuralları korunmalıdır.
+- Uygulama zorla kapatılmamalıdır.
+- Bütün işlemler Clean Architecture prensiplerine uygun yürütülmelidir.
+
+**SONUÇ:** Exit Confirmation, oyuncunun yanlışlıkla uygulamadan çıkmasını önleyen, çıkış öncesinde oyun ilerlemesini güvence altına alan merkezi bir onay component'i olarak geliştirilmelidir.

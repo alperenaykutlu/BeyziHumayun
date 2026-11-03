@@ -1,0 +1,341 @@
+Beyz-i Hümayun — Main Menu Teknik Tasarım ve Uygulama Şartnamesi
+Sürüm: 1.0
+Platform: Flutter / Android / iOS
+Mimari: Clean Architecture + Riverpod + GoRouter
+Görsel yaklaşım: 3D cartoon fantasy, Osmanlı saray atmosferi, etkileşimli sahne tabanlı menü
+Durum: Uygulama geliştirme şartnamesi; görsel konsept üretim varlıklarına ayrıştırılmalıdır.
+1. Amaç ve sınırlar
+Ana menü klasik BottomNavigationBar, NavigationRail, Drawer veya düz kart listesi kullanmayacaktır. Tek bir canlı saray avlusu üzerinde Oyuna Gir, Oyuncaklar, Yumurta Koleksiyonu, İstatistiklerim ve Ayarlar olmak üzere beş etkileşimli odak bulunacaktır. Üst alanda profil fotoğrafı/avatar, kullanıcı adı, seviye, elmas ve coin bakiyeleri yer alacaktır.
+
+Bu sayfa yalnızca navigasyon, görünür kullanıcı verileri ve animasyon orkestrasyonundan sorumludur. Oyun oturumu, ödeme, ödül hak edişi ve gerçek bakiye güncellemeleri ilgili domain use case'leri üzerinden yürütülür. Menü animasyonları hiçbir zaman ekonomi durumunu değiştirmez.
+2. Tasarım kimliği ve token'lar
+Mevcut Splash/Onboarding renk token'ları tekrar kullanılacaktır. Yeni bir bağımsız renk sistemi oluşturulmayacaktır.
+Token	Renk	Kullanım
+bgDeep	#4A0D14	Yükleme/fallback ve gölge alanları
+burgundy	#7A1422	Menü tabelaları, profil panosu
+crimson	#A8202D	Kurdele ve vurgular
+gold	#E0A526	Çerçeve ve metal parçalar
+goldLight	#FFD45E	Işıltı ve odak
+goldDark	#A8691A	Metal gölgesi
+eggCream	#F6E7C8	Yumurta ve açık yazılar
+domeBlue	#1F5FA6	Kubbe ve oyun butonu
+diamondCyan	#5CC8F0	Elmas, kristal
+parchment	#F3E3BD	Parşömen
+outlineBrown	#3B1A0E	Kontur ve açık zeminde yazı
+
+
+Görsel kurallar: Kalın ama temiz kontur; hafif hacimli 3D cartoon malzemeler; altın metalde kontrollü highlight; objelerde ayrı drop shadow; arka planda sıcak ışık; ön planda okunabilir yazı. Çocuk odaklı, canlı ve oyun hissi güçlü; ancak aynı anda tüm öğeler şiddetli hareket etmeyecektir.
+3. Ekran kompozisyonu
+3.1 Koordinat ve responsive sistem
+- Tasarım referansı: 1080×1920, dikey 9:16; gerçek yerleşim LayoutBuilder, MediaQuery.sizeOf ve SafeArea ile hesaplanır.
+- Ekran Stack içinde bağımsız katmanlar halinde kurulur; mutlak piksel koordinatları kullanılmaz.
+- Tasarım koordinatları normalize edilmiş Alignment/oranlarla ifade edilir. 19.5:9 cihazlarda güvenli alan ve alt bölüm sıkıştırma kuralları uygulanır.
+- Dar ekranlarda objeler çakışmamalı; ölçek ve aralıklar clamp ile sınırlandırılmalıdır. Kullanılabilir dikey alan yetersizse kontrollü kaydırma veya kompozisyon varyantı uygulanır; dokunma hedefleri küçültülmez.
+- Tabletlerde merkez sahne maksimum genişlikle sınırlandırılır; çevrede ek dekor kullanılabilir.
+- Ekran okuyucu metinleri ve sistem yazı ölçeği arttığında başlıklar kırpılmamalıdır.
+3.2 Görsel hiyerarşi
+1. Üst şerit: avatar + kullanıcı adı/seviye + elmas + coin.
+2. Üst-orta: Beyz-i Hümayun amblemi.
+3. Orta odak: büyük çatlak yumurta ve ejderha maskotu.
+4. Birincil eylem: yumurtanın altında büyük Oyuna Gir.
+5. Sol-üst yan odak: oyuncak sandığı ve Oyuncaklar.
+6. Sağ-üst yan odak: koleksiyon kitabı ve Yumurta Koleksiyonu.
+7. Sol-alt yan odak: parşömen ve İstatistiklerim.
+8. Sağ-alt yan odak: dişliler ve Ayarlar.
+Yan objeler merkeze göre daha küçük ve daha düşük hareket yoğunluğunda tutulur. Tüm kontrol etiketleri obje üstüne bindirilmeden, yüksek kontrastlı altın kenarlı bordo tabelalarda yer alır.
+4. Sahne katmanları ve render mimarisi
+MainMenuPage aşağıdaki Stack sırasıyla oluşturulacaktır:
+MainMenuPage
+└─ Scaffold / AnnotatedRegion<SystemUiOverlayStyle>
+   └─ SafeArea + LayoutBuilder
+      └─ Stack
+         ├─ PalaceSkyBackground (statik / hafif parallax)
+         ├─ PalaceArchitecture (saray, kubbeler, sütunlar)
+         ├─ AmbientEffectsLayer (sınırlı partiküller)
+         ├─ InteractiveMenuObjects
+         │  ├─ ToyChestMenu
+         │  ├─ EggCollectionBookMenu
+         │  ├─ StatisticsScrollMenu
+         │  └─ SettingsGearsMenu
+         ├─ CentralEggStage
+         │  ├─ GlowingEgg
+         │  ├─ DragonMascot
+         │  ├─ EggParticles
+         │  └─ PlayGameButton
+         ├─ RoyalTitleEmblem
+         ├─ PlayerHeader
+         │  ├─ AvatarFrame
+         │  ├─ UsernameAndLevel
+         │  ├─ DiamondBalance
+         │  └─ CoinBalance
+         └─ MenuTransitionOverlay
+- Her animasyonlu alt sahne mümkün olduğunca RepaintBoundary ile ayrılacaktır.
+- Statik arka plan Image.asset/`ui.Image` olarak önbelleğe alınır.
+- Parallax, Transform.translate veya painter transform ile düşük genlikte uygulanır.
+- Render döngüsünde Firestore sorgusu, JSON ayrıştırma, disk okuma veya setState ile tüm sayfa yeniden oluşturma yapılmaz.
+- Üstteki kullanıcı verisi değiştiğinde sadece ilgili sayaç ve metin güncellenir.
+5. Üst bilgi şeridi
+5.1 Profil
+Altın defne yapraklı yuvarlak avatar çerçevesi; kullanıcı adı, seviye ve XP progress bar. Profil alanına dokununca profil sayfasına geçilir. Avatar yoksa yerel varsayılan maskot/avatar kullanılır. Kullanıcı adı taşarsa ellipsis uygulanır; erişilebilirlik açıklamasında tam ad bulunur.
+5.2 Elmas
+Mavi kristal ikon, sunucu tarafından doğrulanan bakiye ve + kontrolü. + yalnızca uygun dijital ürün satın alma akışına yönlendirir. Flutter UI'da bakiye artırılmaz. İlk oyun bakiyesi, domain kurallarına göre 25 elmas olmalıdır; örnek görseldeki 1.250 yalnızca mock veridir.
+5.3 Coin
+Altın taçlı coin ikonu, sayısal bakiye ve + kontrolü. Coin ekonomisi mevcut oyun dokümanında henüz tanımlı değildir. Kazanım, harcama, paket, dönüşüm ve başlangıç bakiyesi belirlenmeden satın alma veya bakiye değiştirme işlemi aktif edilmez. Gerekirse + pasif gösterilir veya yalnızca açıklama ekranı açılır.
+5.4 Veri sözleşmesi
+class MainMenuViewData {
+  final String playerId;
+  final String displayName;
+  final String? avatarUrl;
+  final int level;
+  final double levelProgress; // 0.0–1.0
+  final int diamondBalance;
+  final int? coinBalance; // coin sistemi tanımlanana kadar nullable
+  final int completedEggs;
+  final bool isPremium;
+  const MainMenuViewData({
+    required this.playerId,
+    required this.displayName,
+    required this.avatarUrl,
+    required this.level,
+    required this.levelProgress,
+    required this.diamondBalance,
+    required this.coinBalance,
+    required this.completedEggs,
+    required this.isPremium,
+  });
+}
+Bu model yalnızca presentation read model'idir; domain entity ile karıştırılmamalıdır. Bakiyelerin otoritatif kaynağı sunucu doğrulamasıdır. Çevrimdışı modda son doğrulanmış bakiye gösterilebilir, işlem kısıtları ayrıca uygulanır.
+6. Menü bileşenleri ve animasyon durumları
+6.1 CentralEggStage ve PlayGameButton
+- Krem yumurta üzerinde altın ışıklı çatlaklar ve kabuk parçaları.
+- Yumurtanın üst kısmında kırmızı, sevimli ejderha maskotu.
+- Idle: yavaş nefes alma (scale yaklaşık 0.98–1.02), göz kırpma, hafif kanat hareketi.
+- Arka planda yumurta çevresinde düşük yoğunluklu altın partikül yörüngesi.
+- onTap: buton pressed state'ine geçer; ses/haptic tetiklenir; maskot reaksiyon verir; ışık genişler; geçiş tamamlanınca oyun rotasına gidilir.
+- Çift tıklama ile birden fazla oyun oturumu açılması engellenir (isNavigating guard).
+- Ana menü yumurtasına dokunmak gerçek oyun yumurtası kırma sayacını artırmaz.
+6.2 ToyChestMenu
+- Sandık kapağı, oyuncak ayı, robot ve araba bağımsız katmanlardır.
+- Idle: kapağın düşük açılı salınımı; robot göz ışığı; sandık içinden seyrek yıldız.
+- Hover (desteklenen cihazda): kapağın hafif açılması ve parıltı.
+- Tap: sandık kapağı açılır; içinden altın ışık yayılır; oyuncak kataloğu açılır.
+- Hedef: /toys.
+6.3 EggCollectionBookMenu
+- Açık koleksiyon kitabı, yumurta illüstrasyonları ve çevrilebilir sayfalar.
+- Idle: hafif sayfa kıpırtısı, nadir yumurtada sınırlı shimmer.
+- Tap: sayfa dönüşü / full-screen wipe; koleksiyon açılır.
+- Hedef: /egg-collection.
+- Koleksiyon türleri: Ornitorenk, Dragon, Pterozor, T-Rex, Elephant Bird, Anka, Ebabil; zorluklar: Bronz, Gümüş, Altın, Elmas, Nadir, Yekta.
+6.4 StatisticsScrollMenu
+- Kıvrılmış parşömen, küçük sütun grafikler ve yükselen ok.
+- Idle: grafik çubuklarında kısa ve seyrek pulse.
+- Tap: parşömen açılarak geçiş maskesine dönüşür.
+- Hedef: /statistics.
+- İstatistikler: kırılan yumurta, tamamlanan soru, başarı oranı, oyun süresi, kazanılan ödül, ilerleme. Gösterilen metrikler gerçek veri şemasına bağlıdır; uydurma sayılar üretim ortamında gösterilmez.
+6.5 SettingsGearsMenu
+- Altın dişli çifti ve mavi kristal merkezler.
+- Idle: büyük ve küçük dişli ters yönlerde düşük hızla döner.
+- Tap: kısa hızlanma, mekanik kapı geçişi.
+- Hedef: /settings.
+- Ayarlar: müzik, efekt sesi, titreşim, dil, bildirim, hesap, KVKK/gizlilik, erişilebilirlik.
+7. Motion design standardı
+Olay	Hedef süre	Eğri / davranış
+İlk menü açılışı	700–1100 ms	Kademeli giriş, easeOutCubic
+Menü objesi basma geri bildirimi	90–150 ms	Scale 1 → 0.95 → 1
+Yan menü navigasyonu	400–650 ms	Obje odaklı sahne geçişi
+Oyuna giriş	550–850 ms	Kamera yaklaşması + ışık maskesi
+Sayaç değişimi	200–350 ms	Kısa sayısal geçiş
+Ejderha idle döngüsü	2.5–4 sn	Düşük genlikli nefes hareketi
+Dişli idle döngüsü	6–12 sn	Sürekli ve yavaş
+
+
+Animasyonlar birbirine faz kilidiyle bağlanmayacaktır; tek bir global controller ile tüm hareketleri zorlamak yerine her etkileşimli bileşenin kendi Rive state machine'i veya controller'ı bulunacaktır. Navigasyon için merkezi MenuTransitionCoordinator kullanılacaktır.
+
+State machine: idle → focused → pressed → transitioning → completed; başarısız navigasyonda idle durumuna dönülür. Tek seferde yalnızca bir navigasyon geçişi yürütülür. Geri dönüşte sahne uygun biçimde yeniden etkinleşir.
+
+Reduced motion: MediaQuery.disableAnimations ve sistem erişilebilirlik tercihlerinde parallax, parçacıklar, sürekli dönme ve kamera zoom kapatılır; 150–250 ms sade fade geçişi kullanılır. Kritik işlevler animasyona bağımlı olmamalıdır.
+8. Asset üretim planı
+Önemli: Konsept görselinin tamamı tek PNG olarak kullanılmamalıdır. Tek görsel yalnızca tasarım referansıdır. Üretim için şu parçalar bağımsız ve uygun çözünürlükte hazırlanmalıdır:
+assets/
+├── images/main_menu/
+│   ├── palace_sky.webp
+│   ├── palace_architecture.webp
+│   ├── palace_foreground.webp
+│   ├── royal_title.webp
+│   ├── egg_base.webp
+│   ├── egg_cracks.webp
+│   ├── egg_shell_front.webp
+│   ├── toy_chest_static.webp
+│   ├── collection_book_static.webp
+│   ├── statistics_scroll_static.webp
+│   └── settings_gears_static.webp
+├── rive/main_menu/
+│   ├── dragon_mascot.riv
+│   ├── toy_chest.riv
+│   ├── collection_book.riv
+│   ├── statistics_scroll.riv
+│   └── settings_gears.riv
+├── svg/main_menu/
+│   ├── diamond.svg
+│   ├── coin.svg
+│   ├── crown.svg
+│   ├── play.svg
+│   └── ornament.svg
+└── audio/main_menu/
+    ├── menu_open.ogg
+    ├── menu_tap.ogg
+    ├── egg_glow.ogg
+    └── page_transition.ogg
+Dosyalar örnek hedef adlarıdır; henüz üretilmiş asset oldukları varsayılmaz. PNG/WebP sahne görselleri, şeffaf katmanlar ve Rive animasyonları aynı koordinat referansında tasarlanmalıdır. GIF yalnızca zorunlu ve kısa dekoratif animasyonlarda değerlendirilmeli; dokunma durumuna bağlı hareketler Rive veya Flutter animasyonlarıyla yapılmalıdır.
+9. Flutter paketleri ve sorumluluklar
+Paket / API	Sorumluluk
+flutter_riverpod	Ekran state'i, asenkron veri yükleme
+go_router	Deklaratif rotalar ve geri dönüş
+rive	Karakter ve obje state machine animasyonları
+flutter_animate	Giriş animasyonları ve mikro etkileşimler
+flutter_svg	Vektör simgeler
+Flutter AnimationController	Özel geçiş zamanlamaları
+CustomPainter	Işık halkası ve sınırlı parçacık efektleri
+Flame (opsiyonel)	Partikül yoğunluğu karmaşıklaşırsa sahne sistemi
+Firebase Auth / Firestore	Kimlik ve oyuncu verilerinin erişimi; yalnızca data layer
+Drift	Çevrimdışı önbellek / yerel veriler
+
+
+Her paketin güncel sürümü ve lisansı uygulamaya eklenmeden doğrulanacaktır. Flame ile Rive zorunlu olarak birlikte kullanılmaz; karmaşıklık gerekçelendirilmelidir.
+10. Clean Architecture klasör yapısı
+lib/
+├── core/
+│   ├── theme/app_colors.dart
+│   ├── constants/asset_paths.dart
+│   ├── motion/motion_tokens.dart
+│   ├── routing/app_router.dart
+│   └── widgets/royal_menu_label.dart
+└── features/main_menu/
+    ├── domain/
+    │   ├── entities/player_menu_summary.dart
+    │   ├── repositories/main_menu_repository.dart
+    │   └── usecases/get_main_menu_summary.dart
+    ├── data/
+    │   ├── datasources/main_menu_remote_datasource.dart
+    │   ├── datasources/main_menu_local_datasource.dart
+    │   ├── models/main_menu_summary_model.dart
+    │   └── repositories/main_menu_repository_impl.dart
+    └── presentation/
+        ├── pages/main_menu_page.dart
+        ├── providers/main_menu_provider.dart
+        ├── controllers/menu_transition_coordinator.dart
+        ├── widgets/
+        │   ├── palace_background.dart
+        │   ├── player_profile_header.dart
+        │   ├── diamond_balance_chip.dart
+        │   ├── coin_balance_chip.dart
+        │   ├── royal_title_emblem.dart
+        │   ├── central_egg_stage.dart
+        │   ├── dragon_mascot.dart
+        │   ├── play_game_button.dart
+        │   ├── toy_chest_menu.dart
+        │   ├── egg_collection_book_menu.dart
+        │   ├── statistics_scroll_menu.dart
+        │   ├── settings_gears_menu.dart
+        │   ├── ambient_effects_layer.dart
+        │   └── menu_transition_overlay.dart
+        └── state/main_menu_ui_state.dart
+Bağımlılık yönü: presentation → domain ← data. Repository arayüzü domain katmanında, Firebase/Drift uygulaması data katmanındadır. Widget içerisinde Firestore sorgusu, ödeme veya kullanıcı ilerlemesi değiştiren kod bulunmaz.
+11. State ve veri yükleme
+- AsyncNotifier/Riverpod provider, kullanıcı özetini repository'den getirir.
+- Ekran durumları: loading, ready, offlineCached, recoverableError, fatalError.
+- Veriler yüklenirken saray sahnesi ve objeler çizilebilir; üst şerit skeleton veya güvenli placeholder gösterir.
+- Firestore akışı geldiğinde yalnızca değişen alanlar güncellenir (select/ayrı provider'lar).
+- Oturum kapanmışsa korumalı rotaya gidilir; animasyon veya bekleyen navigation iptal edilir.
+- dispose sırasında controller'lar, stream abonelikleri ve ses efektleri düzgün kapatılır.
+- Coin değeri bilinmiyorsa 0 uydurulmaz; ürün kararı verilene kadar — veya kontrollü gizleme uygulanır.
+12. Routing ve geçiş sözleşmesi
+/main-menu
+/game
+/toys
+/egg-collection
+/statistics
+/settings
+/profile
+/diamonds
+GoRouter merkezi route tablosu kullanılacaktır. Giriş/çıkış yönlendirmeleri auth guard ile korunur. Oyun başlatma, StartGameUseCase ile doğrulandıktan sonra /game rotasına geçer; yalnızca butona basılması oyun oturumu oluşturulmuş sayılmaz. Menü objeleri Semantics(button: true, label: ...) içerir.
+
+Geçiş örnekleri:
+- Game: yumurta merkezine kamera yaklaşması + altın ışık wipe.
+- Toys: sandık kapağı açılması + içerikten sahneye geçiş.
+- Collection: kitap sayfası ekranı kaplayarak yeni sayfayı açar.
+- Statistics: parşömen açılması ve içerik paneline dönüşme.
+- Settings: dişlilerin hızlanması ve mekanik iris maskesi.
+Geçişler hedef sayfanın hazır olmasını beklerken sonsuz animasyon döngüsüne girmemeli; kontrollü yükleme/hata sunulmalıdır.
+13. Performans bütçesi
+- Hedef: 60 FPS; 60 Hz cihazda frame bütçesi yaklaşık 16.7 ms.
+- Animasyonlu katmanlarda gereksiz blur ve büyük saveLayer kullanımından kaçınılır.
+- Uzak mimari görseller ve yakın objeler ayrı çözünürlüklerde tutulur; devasa şeffaf texture atlasları kullanılmaz.
+- Asset'ler sayfa açılmadan precacheImage ile uygun ölçüde hazırlanır; çok büyük görseller bellek baskısı yaratmamalıdır.
+- Sürekli partikül sayısı cihaz performansına göre azaltılabilir; düşük seviye cihazda dekoratif efektler kapatılır.
+- TickerMode ile ekran görünmüyorken animasyonlar durdurulur; AppLifecycleState.paused durumunda ses ve animasyon kaynakları askıya alınır.
+- Flutter DevTools Performance ve Memory ile gerçek Android/iOS cihazlarda ölçüm yapılır.
+- Rive dosyalarında state machine sayısı, çizim karmaşıklığı ve kullanılan asset boyutları kontrol edilir.
+14. Ses, haptic ve erişilebilirlik
+- Menü açılışında kısa tema; etkileşimlerde düşük gecikmeli ses efektleri.
+- Ses seviyesi oyun ayarlarından bağımsız müzik/efekt kanallarıyla yönetilir.
+- Haptic geri bildirim sistem ayarlarına ve platforma uygun biçimde uygulanır.
+- Her görsel kontrolün erişilebilir adı ve yeterli dokunma alanı olmalıdır (hedef en az yaklaşık 48×48 dp).
+- 0–7 yaş grubunda ikonlar anlaşılır, etiketler okunaklı ve sesli yönlendirme opsiyonel olmalıdır.
+- Parlak ışık patlamaları, hızlı strobe ve aşırı kamera hareketi kullanılmaz.
+- Çocuklara yönelik ekranlarda satın alma yönlendirmeleri ebeveyn kapısı ve mağaza politikalarıyla korunur.
+15. Güvenlik ve ekonomi kuralları
+- Elmas bakiyesi kullanıcı cihazından otoritatif olarak değiştirilemez.
+- Satın alma onayı backend tarafından doğrulanır; istemci başarılı ödeme varsayımıyla bakiye artırmaz.
+- Firestore Security Rules, kullanıcının yalnızca yetkili verilere erişmesini sağlamalıdır.
+- Dijital elmas ve premium satın alma platform mağaza kurallarına uygun IAP ile gerçekleştirilir.
+- Fiziksel oyuncak ödeme akışı dijital satın almalardan ayrı tutulur.
+- Menü, reklam gösterme veya oyuncuya ödül verme tetikleyicisi değildir.
+- + ikonları, özellikle çocuk kullanıcılar için açık ve yanlışlıkla satın alma başlatmayacak şekilde tasarlanır.
+16. Hata ve çevrimdışı davranış
+Senaryo	Beklenen davranış
+Profil görseli yüklenemedi	Yerel avatar fallback
+Firestore bağlantısı yok	Son güvenilir yerel özet + çevrimdışı bilgisi
+Bakiye senkron değil	Eski doğrulanmış değer işaretlenir; harcama kısıtlanabilir
+Rive asset eksik/bozuk	Statik WebP/PNG obje ile menü kullanılabilir
+Ses kapalı	Tüm kontroller görsel geri bildirimle çalışır
+Hedef rota yüklenemedi	Geçiş iptal, hata bildirimi ve tekrar deneme
+Çift dokunma	Tek navigation/tek oyun başlatma isteği
+Uygulama arka plana geçti	Animasyon ve ses duraklatılır
+
+
+17. Test stratejisi
+Unit: repository mapping, bakiye formatlama, coin nullable durumu, route kararları, navigation guard, animation state machine.
+
+Widget: tüm beş menü öğesi, üst şerit, overflow/uzun kullanıcı adı, erişilebilir etiketler, loading/error/fallback, reduced motion.
+
+Golden: 360×800, 393×852, uzun ekran, küçük ekran, tablet; farklı text scale ve tema kontrastı.
+
+Integration: Splash → onboarding/auth → MainMenu; tüm menü geçişleri; geri dönüş; çevrimdışı açılış; Rive fallback; art arda hızlı dokunma; düşük bellek senaryosu.
+
+Performance: gerçek cihazda frame timing, shader jank, GPU yükü, bellek kullanımı ve sahne açılış süresi ölçümü.
+18. Uygulama sırası
+1. Görsel konsepti katmanlı asset listesine ayır; eksik varlıkları üret.
+2. AppColors, ölçü ve motion token'larını sabitle.
+3. Statik responsive saray sahnesini kur; bütün beş menü kontrolü doğru yerde olsun.
+4. Üst profil/elmas/coin verilerini Riverpod üzerinden bağla.
+5. GoRouter rotalarını ve geçiş koordinatörünü kur.
+6. Rive maskot, sandık, kitap, parşömen ve dişli animasyonlarını sırayla entegre et.
+7. Partikül, parallax, ses ve haptic efektlerini ekle.
+8. Reduced motion, offline ve fallback durumlarını tamamla.
+9. Golden/widget/integration testlerini ve cihaz performans profilini çalıştır.
+10. Animasyon sürelerini ve görsel yoğunluğu ölçümlerle optimize et.
+19. Tamamlanma kriterleri
+- [ ] Bottom navigation/drawer olmadan beş bölüm bağımsız sahne objeleriyle açılıyor.
+- [ ] Profil fotoğrafı, kullanıcı adı, seviye, elmas ve coin üstte gösteriliyor.
+- [ ] Ana yumurta/ejderha en baskın görsel odak.
+- [ ] Her menü objesinin bağımsız idle, pressed ve transition davranışı var.
+- [ ] Menüdeki animasyonlar oyun ekonomisini veya ilerlemeyi değiştirmiyor.
+- [ ] Eksik animasyon asset'lerinde statik fallback ile tüm navigasyon çalışıyor.
+- [ ] Küçük ve uzun ekranlarda taşma/çakışma yok.
+- [ ] Reduced motion, ekran okuyucu ve dokunma hedefleri destekleniyor.
+- [ ] Firestore/Drift erişimi UI widget'larının dışında.
+- [ ] Çift tıklama ile tekrarlı oyun açılmıyor.
+- [ ] Gerçek cihazda 60 FPS hedefi test edildi ve darboğazlar giderildi.
+- [ ] Coin ekonomisi tanımlanmadan satın alma/harcama işlemi aktif değil.
+Geliştirici notu: Bu doküman, tasarımın Flutter'da gerçek ve animasyonlu bir sahne olarak inşa edilmesi için uygulama sözleşmesidir. Konsept görselinden otomatik olarak Rive, SVG veya ayrıştırılmış 3D asset elde edildiği varsayılmamalıdır; bunlar ayrıca hazırlanmalıdır.

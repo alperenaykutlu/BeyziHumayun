@@ -1,0 +1,173 @@
+Flutter kullanılıcak. clean arch. mimarisi ile kurucaz. backendi dart ile db hem yerel hem de firestore yer alacak
+
+
+
+
+paketler aşağıdaki gibidir
+
+
+
+Paket	Kullanım amacı
+flutter_riverpod	Modern state management, dependency injection ve async state yönetimi.
+riverpod_annotation	Riverpod için annotation tabanlı kod üretimi.
+riverpod_generator	Provider kodlarını otomatik üretir.
+flutter_bloc	BLoC/Cubit mimarisiyle iş mantığı ve UI ayrımı.
+bloc	Event-State tabanlı durum yönetimi.
+provider	Basit dependency injection ve state management.
+get_it	Service Locator ve dependency resolution.
+injectable	GetIt için otomatik dependency registration.
+signals	Reaktif ve granular state management.
+flutter_hooks	Widget yaşam döngüsü ve state yönetimini sadeleştirir.
+go_router	Declarative routing, nested routes, deep linking ve redirect.
+auto_route	Type-safe routing ve otomatik route generation.
+beamer	Router tabanlı navigation.
+flutter_navigation
+uuid
+connectivity_plus
+pretty_dio_logger
+retrofit
+
+path
+sharedpreferences
+drift
+flutter secure storage
+get_it
+
+json serializable
+jwt decoder
+crypto
+firestore
+firebase_core
+firebase auth
+firebase analytics
+
+flutter_screenutil
+responsive_framework
+gap
+flutter_svg
+google_fonts
+font_awesome_flutter
+lucide
+scadcn
+flex_color_ui
+dynamic_color
+auto_size_text
+skeletonizer
+shimmer
+slidable
+easy_debounce
+flutter_animate
+
+lottie
+rive
+animations
+flutter_staggered_animations
+simple_animations
+confetti
+smooth_page_indicator
+caousel_slider
+background_fetch
+anroid_alarm_manager_plus
+awesome notfoications
+timezone
+
+geolocator
+geocoding
+google_maps
+nfc_manager
+permission_handler
+vibration
+wakelock_plus
+
+validators
+
+syncfusion_flutter_charts
+
+charts_flutter
+
+logger
+sentry_flutter
+talker_flutter
+
+flutter_test	Widget ve Flutter testleri.
+test	Dart unit testleri.
+mocktail	Mock ve fake nesneler oluşturma.
+mockito	Mock tabanlı testler.
+bloc_test	BLoC/Cubit testleri.
+patrol	Native özellikleri de kapsayan UI ve integration testleri.
+integration_test	Uygulama genelinde entegrasyon testleri.
+golden_toolkit	Golden UI testlerini geliştirme.
+alchemist	Golden test altyapısı.
+flutter_lints	Kod kalitesi ve lint kuralları.
+very_good_analysis	Daha kapsamlı Dart analiz kuralları.
+fake_async
+
+in_app_purchase
+pay
+url_luncher
+flutter_native_splash
+intl_phone_field
+
+FVM
+Fastlane
+
+Paket	Görevi
+webview_flutter	PayTR ödeme sayfasını uygulama içerisinde göstermek.
+flutter_inappwebview	Gelişmiş WebView kontrolü ve JavaScript etkileşimi.
+url_launcher	Harici ödeme veya yönlendirme açmak.
+dio	Backend üzerinden ödeme başlatmak.
+flutter_secure_storage	Güvenli oturum verilerini saklamak.
+
+shadcn_ui	Modern, özelleştirilebilir UI bileşenleri.
+flutter_platform_widgets	Android ve iOS platformlarına uygun widget'lar.
+forui	Modern tasarım sistemi ve geniş UI bileşenleri.
+flutter_animate	Widget animasyonları ve geçişler.
+flutter_staggered_grid_view	Masonry ve farklı boyutlu grid yapıları.
+flutter_slidable	Kaydırılabilir liste aksiyonları.
+flutter_portal	Overlay ve portal tabanlı UI bileşenleri.
+modal_bottom_sheet	Gelişmiş bottom sheet tasarımları.
+flutter_speed_dial	Floating Action Button menüleri.
+animated_custom_dropdown	Özelleştirilebilir dropdown menüleri.
+dropdown_search	Aramalı ve çoklu seçim destekli dropdown.
+flutter_multi_select_items	Çoklu seçim bileşenleri.
+flutter_colorpicker	Renk seçme arayüzü.
+flutter_rating_bar	Puanlama ve yıldız sistemi.
+badges	Bildirim ve durum rozetleri.
+percent_indicator	Dairesel ve yatay ilerleme göstergeleri.
+smooth_page_indicator	Sayfalama göstergeleri.
+flutter_sticky_header
+shelf_cors_headers
+jsonwebtoken
+
+redis
+
+introduction_screen
+smooth_page_indicator
+showcaseview
+tutorial_coach_mark
+flutter_zoom_drawer
+draggable_home
+
+flame
+rive
+flame_rive
+flame_audio
+flutter_soloud
+vector_math
+keyboard_actions
+gesture_detector
+crossword_puzzle
+math_expressions, flutter_math_fork
+flutter_tilt
+lottie
+cached_network_image
+just_audio
+google_mobile_ads
+
+google_sign_in
+
+bu paketler kurulacak
+
+
+
+

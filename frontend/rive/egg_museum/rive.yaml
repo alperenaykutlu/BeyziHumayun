@@ -1,0 +1,4 @@
+name: egg_museum
+main: ornitorenk
+output:
+  dir: build

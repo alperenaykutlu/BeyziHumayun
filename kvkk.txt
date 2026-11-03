@@ -1,0 +1,1000 @@
+# KVKK COMPLIANCE SYSTEM — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Uygulama, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) ve ilgili ikincil düzenlemelere uygun şekilde geliştirilmelidir.
+
+KVKK sistemi aşağıdaki konuları kapsamalıdır:
+
+- Kişisel verilerin toplanması.
+- Kişisel verilerin işlenmesi.
+- Veri işleme amaçlarının belirlenmesi.
+- Aydınlatma yükümlülüğü.
+- Gerekli durumlarda açık rıza alınması.
+- Çocuk kullanıcıların verilerinin korunması.
+- Ebeveyn ve yasal temsilci süreçleri.
+- Üçüncü taraflarla veri paylaşımı.
+- Yurt dışına veri aktarımı.
+- Veri güvenliği.
+- Veri saklama ve imha.
+- Kullanıcıların KVKK kapsamındaki hakları.
+- Hesap silme ve veri silme talepleri.
+- İzin ve rıza kayıtlarının yönetimi.
+
+KVKK işlemleri yalnızca Flutter arayüzünde yönetilmemelidir. Dart backend üzerinde merkezi bir Privacy & Compliance Management modülü bulunmalıdır.
+
+**Önemli:** Bu doküman yazılım geliştirme gereksinimidir. Nihai aydınlatma metinleri, hukuki işleme şartları ve çocuklara yönelik onay süreçleri faaliyeti yürüten tüzel kişinin bilgileriyle birlikte KVKK alanında uzman hukukçu tarafından doğrulanmalıdır.
+
+---
+
+# 2. DATA CONTROLLER — VERİ SORUMLUSU
+
+Uygulamanın veri sorumlusu açıkça belirlenmelidir.
+
+Aşağıdaki bilgiler tamamlanmadan uygulamanın gerçek KVKK metinleri yayınlanmamalıdır:
+
+- Şirket veya veri sorumlusu unvanı.
+- Vergi numarası veya gerekli kurumsal bilgiler.
+- Resmî adres.
+- İletişim e-posta adresi.
+- KVKK başvuru kanalı.
+- Varsa veri sorumlusu temsilcisi.
+- İlgili veri işleyenler.
+- Gizlilik politikası adresi.
+
+Firebase, Google Play, AdMob, PayTR ve diğer servis sağlayıcıların veri işleme rollerini sözleşme ve fiilî faaliyetlerine göre belirleyin.
+
+Her sağlayıcı otomatik olarak veri sorumlusu veya veri işleyen kabul edilmemelidir.
+
+## 2.1 Veri Envanteri
+
+Uygulamanın topladığı bütün kişisel veriler merkezi bir veri envanterinde kayıtlı olmalıdır.
+
+Her veri için:
+
+- Veri kategorisi.
+- Toplanan veri.
+- Toplama yöntemi.
+- İşleme amacı.
+- Hukuki işleme şartı.
+- Saklama süresi.
+- Aktarım yapılan taraflar.
+- Veri sorumlusu/veri işleyen ilişkisi.
+- Silme veya imha yöntemi.
+
+belirlenmelidir.
+
+---
+
+# 3. PERSONAL DATA CATEGORIES
+
+Uygulamanın işlevleri göz önüne alınarak aşağıdaki veri kategorileri değerlendirilmelidir.
+
+## 3.1 Identity Data
+
+- Kullanıcı ID.
+- Firebase UID.
+- Google hesabı bağlantı kimliği.
+- Kullanıcı adı.
+- Profil fotoğrafı.
+- Yaş bilgisi veya yaş kategorisi.
+
+Gereksiz kimlik bilgisi toplanmamalıdır.
+
+Özellikle tam doğum tarihi gerekli değilse yalnızca oyun için gerekli yaş kategorisi tutulması değerlendirilmelidir.
+
+## 3.2 Contact Data
+
+Fiziksel oyuncak siparişi için gerektiğinde:
+
+- Teslimat adı.
+- Teslimat adresi.
+- Telefon numarası.
+- E-posta adresi.
+
+Bu bilgiler yalnızca siparişin gerçekleştirilmesi ve ilgili hukuki yükümlülükler kapsamında işlenmelidir.
+
+Çocuk kullanıcıların teslimat bilgileri ebeveyn veya yetkili temsilci kontrolünde alınmalıdır.
+
+## 3.3 Gameplay Data
+
+- İlk kayıt zamanı.
+- Son giriş zamanı.
+- Oyun süresi.
+- Giriş sıklığı.
+- Tamamlanan yumurta sayısı.
+- Aktif koleksiyon.
+- Oyun ilerlemesi.
+- Tamamlanan sorular.
+- Oyuncak tercihleri.
+- Kazanılan ödüller.
+
+Oyun verileri ürünün çalışması, ilerlemenin korunması ve belirtilen analiz amaçlarıyla sınırlı işlenmelidir.
+
+## 3.4 Transaction Data
+
+- Sipariş ID.
+- Ödeme referansları.
+- Ürün ID.
+- İşlem tutarı.
+- Para birimi.
+- Satın alma tarihi.
+- Ödeme durumu.
+- Refund bilgileri.
+- Elmas işlem geçmişi.
+- Abonelik durumu.
+
+Kart numarası ve CVV gibi ödeme kartı bilgileri uygulamanın kendi veritabanında saklanmamalıdır.
+
+Ödeme sağlayıcılarının güvenli ödeme altyapıları kullanılmalıdır.
+
+## 3.5 Technical Data
+
+- Cihaz modeli.
+- İşletim sistemi.
+- Uygulama sürümü.
+- IP adresi.
+- Hata logları.
+- Network logları.
+- Crash raporları.
+- Push notification token.
+- Gerekli güvenlik ve oturum kayıtları.
+
+Bu bilgilerin her biri için gerekli amaç, işleme şartı ve saklama süresi belirlenmelidir.
+
+## 3.6 Advertising Data
+
+Google Mobile Ads kullanımı nedeniyle reklam SDK'sının işlediği veriler ayrıca değerlendirilmelidir.
+
+- Reklam tanımlayıcıları.
+- Reklam gösterim bilgileri.
+- Reklam etkileşimleri.
+- SDK tarafından kullanılan teknik tanımlayıcılar.
+- Reklam ve ölçüm verileri.
+
+Çocuk kullanıcılar için kişiselleştirilmiş reklam kapalı olmalı ve yaş grubuna uygun reklam politikaları uygulanmalıdır.
+
+## 3.7 Data Minimization
+
+Sistem aşağıdaki verileri gereksiz yere toplamamalıdır:
+
+- Konum.
+- Rehber.
+- Kamera görüntüleri.
+- Mikrofon kayıtları.
+- NFC verileri.
+- Biyometrik veriler.
+- Kimlik belgesi görüntüleri.
+
+Bir özellik için gerçekten gerekli olmadıkça ilgili izin istenmemelidir.
+
+---
+
+# 4. KVKK DISCLOSURE — AYDINLATMA METNİ
+
+## 4.1 Genel Kurallar
+
+Kullanıcı kişisel verileri işlenmeden önce KVKK Aydınlatma Metni hakkında bilgilendirilmelidir.
+
+Aydınlatma yükümlülüğü açık rıza alınmasına bağlı değildir.
+
+Aydınlatma metni kullanıcıdan genel bir kabul veya açık rıza alınan form gibi tasarlanmamalıdır.
+
+Kullanıcıya şu seçenek sunulabilir:
+
+- Aydınlatma Metnini Görüntüle.
+- Gizlilik Politikası.
+- Veri İşleme Hakkında Bilgi.
+
+Aydınlatma metni ayrı bir sayfada okunabilir olmalıdır.
+
+## 4.2 Zorunlu İçerikler
+
+Aydınlatma Metni aşağıdaki bilgileri içermelidir:
+
+1. Veri sorumlusunun kimliği.
+2. Kişisel verilerin işlenme amaçları.
+3. İşlenen kişisel veri kategorileri.
+4. Veri işleme hukuki sebepleri.
+5. Verilerin kimlere ve hangi amaçla aktarılabileceği.
+6. Veri toplama yöntemleri.
+7. KVKK kapsamında ilgili kişinin hakları.
+8. Başvuru yöntemleri.
+
+## 4.3 Dynamic Privacy Notice
+
+Aydınlatma metni uygulamanın içerisinden güncellenebilir olmalıdır.
+
+Örneğin reklam veya ödeme sisteminde yeni bir veri işleme amacı eklenirse ilgili metin güncellenebilmelidir.
+
+Her metnin:
+- documentId
+- documentType
+- version
+- effectiveDate
+- language
+- content
+- publishedAt
+
+alanları bulunmalıdır.
+
+Eski sürümler denetim amacıyla korunmalıdır.
+
+## 4.4 Aydınlatma Kayıtları
+
+Aydınlatma metninin kullanıcıya hangi sürümünün ne zaman sunulduğu kaydedilmelidir.
+
+- userId
+- documentId
+- documentVersion
+- presentedAt
+- language
+- presentationChannel
+
+Bu kayıt bilgilendirmenin sunulduğunu ispatlamaya yönelik tutulmalıdır.
+
+Aydınlatma metnini görüntüleme veya okuma bilgisi, açık rıza kaydı olarak kullanılmamalıdır.
+
+---
+
+# 5. EXPLICIT CONSENT — AÇIK RIZA MANAGEMENT
+
+## 5.1 Genel Kural
+
+Açık rıza yalnızca ilgili kişisel veri işleme faaliyetinin hukuki dayanağı gerçekten açık rıza olduğunda alınmalıdır.
+
+KVKK kapsamında her işlem için açık rıza zorunlu değildir.
+
+Kanun'un 5. maddesindeki diğer veri işleme şartlarının uygulanabildiği durumlarda gereksiz açık rıza alınmamalıdır.
+
+Örnek:
+
+- Hesap oluşturma ve hizmet sunumu için gerekli veri işlemenin hukuki dayanağı ayrıca değerlendirilmelidir.
+- Sipariş işlemlerinde sözleşmenin ifası ve yasal yükümlülükler değerlendirilmelidir.
+- İsteğe bağlı pazarlama faaliyetleri için gereken izinler ayrı ele alınmalıdır.
+- Kişiselleştirilmiş reklam ve isteğe bağlı veri işleme faaliyetlerinin hukuki dayanağı ayrı değerlendirilmelidir.
+
+Açık rıza genel ve sınırsız bir onay olmamalıdır.
+
+## 5.2 Separate Consent Records
+
+Açık rıza gerektiren faaliyetler bağımsız kayıtlar halinde tutulmalıdır.
+
+Örnekler:
+
+- Marketing Consent.
+- Optional Personalized Analytics Consent.
+- Optional Advertising Consent.
+
+Bunların hepsi her kullanıcı için zorunlu kabul edilmemelidir.
+
+Her birinin gerçekten hangi verileri ve hangi amacı kapsadığı belirlenmelidir.
+
+## 5.3 Consent UI
+
+Açık rıza ekranlarında:
+
+- Açık rıza konusu.
+- İşlenecek veri.
+- İşleme amacı.
+- Gerekli açıklama.
+- Kabul seçeneği.
+- Reddetme seçeneği.
+
+bulunmalıdır.
+
+Seçenekler başlangıçta işaretli olmamalıdır.
+
+Kullanıcı özgür iradesiyle tercih yapabilmelidir.
+
+Kullanıcının isteğe bağlı açık rıza vermemesi, ilgili olmayan temel uygulama özelliklerinin kullanımını engellememelidir.
+
+## 5.4 Consent Withdrawal
+
+Kullanıcı verdiği açık rızayı geri alabilmelidir.
+
+İşleyiş:
+
+1. Kullanıcı Gizlilik Ayarlarına girer.
+2. İlgili rıza kaydını görüntüler.
+3. Rızayı geri alır.
+4. Backend isteği oluşturulur.
+5. Rıza durumu güncellenir.
+6. İlgili açık rızaya dayalı veri işleme faaliyeti ileriye yönelik durdurulur.
+7. Gerekli durumlarda ilgili veri silme veya anonimleştirme süreci başlatılır.
+
+Rızanın geri alınması geçmişte hukuka uygun şekilde gerçekleştirilmiş bütün işlemleri otomatik olarak geçersiz hale getirmez.
+
+---
+
+# 6. ONBOARDING & REGISTRATION KVKK FLOW
+
+İlk kayıt sürecine KVKK yönetimi entegre edilmelidir.
+
+Kayıt akışı:
+
+1. Yaş belirleme.
+2. Oyuncak tercihlerini belirleme.
+3. Aydınlatma metni hakkında bilgilendirme.
+4. Gerekli ebeveyn/yasal temsilci akışı.
+5. Gerekiyorsa ayrı açık rıza işlemleri.
+6. Hesap oluşturma.
+7. Profil bilgilerini kaydetme.
+8. Kullanıcıyı onboarding ekranlarına yönlendirme.
+
+Aydınlatma ve açık rıza aynı checkbox altında birleştirilmemelidir.
+
+## 6.1 Aydınlatma Metni
+
+Kullanıcıya veri sorumlusu, işlenen veriler ve amaçlar açıklanmalıdır.
+
+Kullanıcıdan metindeki ifadelere onay veya açık rıza istenmemelidir.
+
+Bilgilendirmenin sunulduğu ve hangi sürümün görüntülendiği kayıt altına alınabilmelidir.
+
+## 6.2 Optional Consent
+
+Açık rıza gerektiren isteğe bağlı işlemler varsa ayrı bir alan bulunmalıdır.
+
+Örneğin:
+
+"Ürün ve kampanya duyurularını almak istiyorum."
+
+Bu tercih:
+- Varsayılan olarak kapalı olmalı.
+- Ayrı olarak sunulmalı.
+- Reddedildiğinde temel oyun kullanımı engellenmemeli.
+- Sonradan değiştirilebilmelidir.
+
+Ticari elektronik ileti gönderimi söz konusuysa KVKK dışında ilgili elektronik ticaret ve iletişim izinleri ayrıca değerlendirilmelidir.
+
+## 6.3 Child User Registration
+
+Kullanıcının seçtiği yaş kategorisi çocuk güvenliği akışını belirlemeye yardımcı olmalıdır.
+
+Ancak uygulamanın oyun kategorileri ile hukuki reşitlik durumu aynı şey değildir.
+
+Önemli:
+
+- 0-7 kategorisi.
+- 7-12 kategorisi.
+- 12-16 kategorisi.
+- 16+ kategorisi.
+
+Bunlar ürün kategorileridir.
+
+16+ kategorisindeki bir kullanıcı 18 yaşından küçük olabilir. Dolayısıyla 16+ doğrudan yetişkin hesap olarak kabul edilmemelidir.
+
+Yaş kategorisi sınırları çakışmayacak biçimde tanımlanmalıdır.
+
+Hukuki temsil, ebeveyn onayı ve satın alma işlemleri gerçek hukuki yaş ve temsil ilişkisine göre ayrıca yönetilmelidir.
+
+Çocuklar için:
+- Yaşa uygun açıklamalar.
+- Veri minimizasyonu.
+- Güvenli varsayılanlar.
+- Ebeveyn kontrolü.
+- Gereksiz reklam takibinin önlenmesi.
+- Gereksiz kişisel verilerin toplanmaması.
+
+uygulanmalıdır.
+
+Ebeveyn onayının hukuki gerekliliği, her veri işleme amacı ve çocuğun hukuki işlem ehliyeti bakımından ayrı değerlendirilmelidir.
+
+---
+
+# 7. PARENTAL CONSENT MANAGEMENT
+
+Çocuk kullanıcılar için ebeveyn veya yasal temsilci yönetimi bulunmalıdır.
+
+## 7.1 Parent Account
+
+Gerekli süreçlerde ebeveyn hesabı oluşturulabilmeli veya çocuk hesabıyla ilişkilendirilebilmelidir.
+
+Saklanacak veriler yalnızca gerekli olanlarla sınırlı olmalıdır:
+
+- parentAccountId
+- childAccountId
+- relationshipStatus
+- verificationStatus
+- approvalType
+- approvalDate
+- verificationMethod
+
+Ebeveyn doğrulamasında gereksiz kimlik belgesi veya hassas veri toplanmamalıdır.
+
+## 7.2 Parent Verification
+
+Önemli işlemlerde ebeveyn doğrulaması istenebilir.
+
+Özellikle:
+- Fiziksel oyuncak siparişi.
+- Teslimat adresi eklenmesi.
+- Ödeme işlemleri.
+- Hesap silme.
+- Gizlilik tercihleri.
+- Gerekli veri işleme rızaları.
+
+## 7.3 Parent Dashboard
+
+Ebeveynin yönetebileceği bilgiler:
+
+- Çocuk profil bilgileri.
+- Yaş kategorisi.
+- Hesap izinleri.
+- Veri işleme tercihleri.
+- Sipariş geçmişi.
+- Bildirim tercihleri.
+- Gizlilik politikası.
+- Hesap silme talepleri.
+
+Ebeveyn paneli çocuk hesabının bütün oyun ilerlemesini değiştirebileceği kontrolsüz bir yönetim ekranına dönüşmemelidir.
+
+---
+
+# 8. DATA RETENTION & DELETION
+
+Kişisel veriler süresiz olarak saklanmamalıdır.
+
+Her veri kategorisi için saklama süresi ve silme yöntemi belirlenmelidir.
+
+## 8.1 Retention Policy
+
+Aşağıdaki veri kategorileri için ayrı saklama politikası bulunmalıdır:
+
+| Veri | Saklama yaklaşımı |
+|---|---|
+| Kullanıcı hesabı | Hesap aktif olduğu süre ve ilgili yasal gereklilikler |
+| Oyun ilerlemesi | Hizmetin sunulması için gerekli süre |
+| Oyuncak tercihleri | Kullanıcı tercihi ve hizmet gereksinimi |
+| Reklam tercihleri | İlgili işlem ve izin kayıtları için gerekli süre |
+| Sipariş bilgileri | İlgili ticari ve yasal saklama süreleri |
+| Ödeme kayıtları | İlgili finansal ve yasal saklama süresi |
+| Teknik loglar | Belirlenmiş güvenlik ve operasyon süresi |
+| Destek talepleri | Başvuru ve uyuşmazlık süreçleri için gerekli süre |
+
+Kesin süreler veri kategorisi, ilgili mevzuat ve hizmetin hukuki gerekliliklerine göre belirlenmelidir.
+
+## 8.2 Account Deletion
+
+Kullanıcı hesabını silmek istediğinde merkezi Account Deletion Service çalışmalıdır.
+
+Silme akışı:
+
+1. Kullanıcı silme talebi oluşturur.
+2. Gerekli kimlik doğrulama yapılır.
+3. Hesap silme talebi kaydedilir.
+4. Hesap durumuna deletion_pending atanır.
+5. Aktif oturumlar yönetilir.
+6. Veri kategorileri belirlenir.
+7. Silinmesi gereken veriler ilgili sistemlerden silinir veya anonimleştirilir.
+8. Veri işleyenlere gerekli silme talepleri iletilir.
+9. Yasal olarak saklanması gereken kayıtlar ayrıştırılır.
+10. İşlem sonucu kullanıcıya bildirilir.
+
+## 8.3 Deletion Coverage
+
+Silme süreci aşağıdaki sistemleri kapsamalıdır:
+
+- Firebase Authentication.
+- Firestore.
+- Drift.
+- Backend veritabanı.
+- Redis cache.
+- Analytics sistemleri.
+- Sentry ve diagnostic sistemleri.
+- Push notification token kayıtları.
+- Üçüncü taraf servislerdeki ilgili kullanıcı verileri.
+- Yedekleme ve arşiv sistemleri.
+
+Yedeklerden silme için belirlenmiş yaşam döngüsü uygulanmalı, geri yükleme işlemlerinde silinmiş hesapların tekrar aktif hale gelmesi engellenmelidir.
+
+Yasal olarak saklanması gereken finansal ve ticari kayıtlar tamamen silinmek yerine uygun şekilde ayrıştırılarak erişimi kısıtlanmalıdır.
+
+---
+
+# 9. INTERNATIONAL DATA TRANSFER
+
+Firebase, Google Analytics, AdMob, Google Play, Sentry ve diğer üçüncü taraf servisleri kullanılırken kişisel verilerin yurt dışına aktarılması ihtimali değerlendirilmelidir.
+
+Veri aktarımı yalnızca kullanılan servisin yurt dışında bulunup bulunmadığına bakılarak değerlendirilmemelidir.
+
+Aktarım yapılan veri türü, alıcı, işleme amacı ve gerçek teknik veri akışı belirlenmelidir.
+
+## 9.1 Data Transfer Inventory
+
+Her sağlayıcı için:
+
+- Provider Name.
+- Recipient Country.
+- Data Categories.
+- Processing Purpose.
+- Data Controller / Processor Role.
+- Data Transfer Mechanism.
+- Contractual Safeguards.
+- Data Retention.
+
+bilgileri tutulmalıdır.
+
+## 9.2 Legal Transfer Mechanism
+
+KVKK'nın 9. maddesine göre yurt dışına veri aktarımında uygun mekanizma belirlenmelidir.
+
+Duruma göre:
+- Yeterlilik kararı.
+- Uygun güvence mekanizmaları.
+- Standart sözleşmeler.
+- Bağlayıcı şirket kuralları.
+- Kanunda belirtilen uygun istisnai aktarım halleri.
+
+değerlendirilmelidir.
+
+Standart sözleşme kullanılıyorsa imzalanma ve Kuruma bildirim yükümlülükleri yerine getirilmelidir.
+
+Standart sözleşmeler için kanundaki beş iş günlük bildirim süresi dikkate alınmalıdır.
+
+Açık rıza, düzenli ve sistematik yurt dışı veri aktarımının otomatik çözümü olarak kullanılmamalıdır.
+
+---
+
+# 10. THIRD PARTY PROVIDER MANAGEMENT
+
+Üçüncü taraf servislerin veri işleme faaliyetleri kayıt altına alınmalıdır.
+
+Başlıca sağlayıcılar:
+
+| Servis | Kullanım |
+|---|---|
+| Firebase Authentication | Hesap doğrulama |
+| Cloud Firestore | Bulut kullanıcı verileri |
+| Firebase Analytics | Kullanım analizi |
+| Google Mobile Ads | Reklam |
+| Google Play Billing | Dijital satın alma |
+| PayTR | Fiziksel ürün ödemesi |
+| Sentry | Hata ve performans izleme |
+| Google Sign-In | Kimlik doğrulama |
+| FCM | Push notification |
+
+Her servis için:
+- Veri akışı.
+- İşleme amacı.
+- Hukuki dayanak.
+- Aktarım mekanizması.
+- Sözleşme.
+- Güvenlik tedbirleri.
+
+dokümante edilmelidir.
+
+SDK kullanılıyor olması veri işleme sorumluluğunu ortadan kaldırmaz.
+
+---
+
+# 11. DATA SECURITY
+
+Kişisel verilerin korunması için teknik ve idari tedbirler uygulanmalıdır.
+
+## 11.1 Authentication
+
+- Firebase Authentication.
+- JWT doğrulama.
+- Refresh token kontrolü.
+- Session expiration.
+- RBAC.
+- Gerekli hassas işlemlerde yeniden kimlik doğrulama.
+
+## 11.2 Firestore Security
+
+- Firestore Security Rules.
+- Kullanıcı bazlı veri erişimi.
+- Yetkisiz belge okuma engeli.
+- Yetkisiz belge yazma engeli.
+- Backend Admin SDK yetkilerinin sınırlandırılması.
+
+## 11.3 Encryption
+
+- HTTPS/TLS.
+- Güvenli token saklama.
+- Veritabanı şifreleme.
+- Gerekli alanlarda hassas veri şifreleme.
+- Şifreleme anahtarı yönetimi.
+
+## 11.4 Logging
+
+Sentry, Talker ve Logger içerisinde hassas veriler maskelenmelidir.
+
+Loglara aşağıdakiler yazılmamalıdır:
+
+- Şifreler.
+- Access token.
+- Refresh token.
+- Tam ödeme bilgileri.
+- CVV.
+- Gereksiz teslimat adresleri.
+- Gereksiz kişisel tanımlayıcılar.
+
+## 11.5 Access Control
+
+- Admin.
+- Support.
+- Finance.
+- Developer.
+- System Worker.
+
+rollerinin yetkileri birbirinden ayrılmalıdır.
+
+Destek çalışanları ödeme ve kullanıcı verilerine yalnızca görevleri için gerekli ölçüde erişebilmelidir.
+
+---
+
+# 12. KVKK USER RIGHTS MANAGEMENT
+
+Kullanıcılar KVKK'nın 11. maddesi kapsamındaki haklarını kullanabilmelidir.
+
+Desteklenen işlemler:
+
+- Kişisel verilerinin işlenip işlenmediğini öğrenme.
+- İşlenen veriler hakkında bilgi talep etme.
+- İşleme amaçlarını öğrenme.
+- Verilerin aktarıldığı üçüncü kişileri öğrenme.
+- Eksik veya yanlış verilerin düzeltilmesini isteme.
+- Kanuni şartları kapsamında verilerin silinmesini veya yok edilmesini isteme.
+- Düzeltme ve silme işlemlerinin aktarılan üçüncü taraflara bildirilmesini isteme.
+- Münhasıran otomatik analiz sonucunda aleyhine çıkan sonuca itiraz etme.
+- Kanuna aykırı işleme sebebiyle zarar oluşması halinde giderim talep etme.
+
+## 12.1 KVKK Request Center
+
+Settings içerisinde ayrı bir KVKK İşlemleri bölümü bulunmalıdır.
+
+Kullanıcı:
+- Veri işleme hakkında bilgi isteyebilmeli.
+- Veri düzeltme talebi oluşturabilmeli.
+- Silme talebi oluşturabilmeli.
+- Veri aktarım bilgilerini talep edebilmeli.
+- Açık rızasını geri çekebilmeli.
+
+## 12.2 Request Workflow
+
+1. Kullanıcı başvuru oluşturur.
+2. Başvuru ID üretilir.
+3. Kimlik doğrulaması yapılır.
+4. Talebin türü belirlenir.
+5. Backend üzerinden ilgili veri sistemleri taranır.
+6. Başvuru değerlendirilir.
+7. Yanıt hazırlanır.
+8. Kullanıcıya güvenli kanaldan iletilir.
+9. Sonuç kayıt altına alınır.
+
+KVKK'nın 13. maddesi kapsamındaki başvurular, niteliğine göre en kısa sürede ve en geç 30 gün içerisinde sonuçlandırılmalıdır.
+
+Başvuru takip sistemi bulunmalıdır.
+
+---
+
+# 13. KVKK SETTINGS PAGE
+
+Ayarlar içerisinde aşağıdaki bölüm oluşturulmalıdır:
+
+## Gizlilik ve Kişisel Veriler
+
+- KVKK Aydınlatma Metni.
+- Gizlilik Politikası.
+- Veri İşleme Bilgileri.
+- Açık Rıza Tercihleri.
+- Reklam Gizliliği.
+- Veri İndirme Talebi.
+- Veri Düzeltme Talebi.
+- Verilerimin Silinmesini İstiyorum.
+- Ebeveyn ve Çocuk Gizliliği.
+- Kişisel Veri Başvuru Merkezi.
+
+Bölüm tasarımı diğer Settings kategorileriyle uyumlu olmalıdır.
+
+Her işlem ayrı bir alt sayfada veya uygun bir formda yürütülmelidir.
+
+Kullanıcı tercihleri kolayca değiştirebilmelidir.
+
+---
+
+# 14. BACKEND ARCHITECTURE
+
+Dart backend içerisinde merkezi Privacy Management modülü bulunmalıdır.
+
+Sorumluluklar:
+
+- Aydınlatma metni sürüm yönetimi.
+- Aydınlatma sunum kayıtları.
+- Açık rıza kayıtları.
+- Açık rıza geri çekme.
+- Veri işleme envanteri.
+- Çocuk ve ebeveyn ilişkisi.
+- Veri saklama politikaları.
+- Hesap silme.
+- KVKK başvuru yönetimi.
+- Veri erişim kayıtları.
+- Üçüncü taraf veri aktarım kayıtları.
+- Veri ihlali operasyonları.
+
+## 14.1 API Endpoints
+
+- GET /privacy/notices
+- GET /privacy/notices/{version}
+- POST /privacy/notice-presentations
+- GET /privacy/consents
+- POST /privacy/consents
+- POST /privacy/consents/{consentId}/withdraw
+- GET /privacy/preferences
+- PATCH /privacy/preferences
+- POST /privacy/requests
+- GET /privacy/requests/{requestId}
+- POST /privacy/data-export
+- POST /privacy/data-correction
+- POST /privacy/data-deletion
+- GET /privacy/data-transfers
+
+Bütün endpoint'lerde yetkilendirme, doğrulama ve audit log uygulanmalıdır.
+
+## 14.2 RBAC
+
+KVKK işlemleri için ayrı yönetim yetkileri oluşturulmalıdır.
+
+- Privacy Admin.
+- Data Protection Officer / Privacy Responsible.
+- Support.
+- System Worker.
+- Standard User.
+- Parent / Legal Representative.
+
+Her rol yalnızca gerekli işlemleri yapabilmelidir.
+
+---
+
+# 15. DATA MODELS
+
+## Privacy Notice
+
+- noticeId
+- noticeType
+- version
+- language
+- title
+- content
+- effectiveAt
+- publishedAt
+- isActive
+
+## Notice Presentation
+
+- presentationId
+- userId
+- noticeId
+- noticeVersion
+- presentedAt
+- channel
+- language
+
+## Consent Record
+
+- consentId
+- userId
+- consentPurpose
+- consentVersion
+- consentStatus
+- consentMethod
+- grantedAt
+- withdrawnAt
+- recordedAt
+
+## Parent Approval
+
+- approvalId
+- parentAccountId
+- childAccountId
+- approvalPurpose
+- approvalStatus
+- verificationMethod
+- approvedAt
+- revokedAt
+
+## Privacy Request
+
+- requestId
+- userId
+- requestType
+- requestStatus
+- createdAt
+- dueAt
+- completedAt
+- responseReference
+
+## Data Retention Policy
+
+- policyId
+- dataCategory
+- retentionPeriod
+- legalBasis
+- deletionMethod
+- enabled
+- updatedAt
+
+## Audit Log
+
+- auditId
+- actorId
+- actionType
+- targetId
+- timestamp
+- correlationId
+- result
+
+Denetim kayıtlarında gereksiz kişisel veri veya hassas içerik tutulmamalıdır.
+
+---
+
+# 16. LOCAL DATABASE & FIRESTORE
+
+## Drift
+
+Yerel olarak tutulabilecek veriler:
+
+- Gizlilik tercihleri cache.
+- Son görüntülenen aydınlatma sürümü.
+- Bekleyen KVKK talepleri.
+- Yerel işlem durumu.
+
+Yerel kayıt tek başına geçerli sunucu kaydı yerine kullanılmamalıdır.
+
+## Firestore
+
+Hesapla ilişkilendirilmesi gereken:
+- Privacy preferences.
+- Notice references.
+- Consent references.
+- Parent relationship references.
+
+gibi bilgiler saklanabilir.
+
+## Backend
+
+Aydınlatma sürümleri, rıza kayıtları, veri silme talepleri, ebeveyn doğrulaması ve kritik gizlilik işlemlerinde yetkili kaynak backend olmalıdır.
+
+Firebase Admin SDK kullanılarak yapılan işlemlerin yetki kontrolleri backend tarafında uygulanmalıdır.
+
+---
+
+# 17. CLEAN ARCHITECTURE RULES
+
+Privacy Management bağımsız bir domain sorumluluğu olarak tasarlanmalıdır.
+
+Presentation:
+- Privacy Page.
+- Notice Viewer.
+- Consent Controls.
+- Parent Approval UI.
+- Privacy Request Forms.
+
+Domain:
+- Privacy Notice.
+- Consent.
+- Data Subject Request.
+- Retention Policy.
+- Parent Approval.
+- Privacy Repository Interfaces.
+
+Application:
+- Present Privacy Notice.
+- Record Notice Presentation.
+- Grant Consent.
+- Withdraw Consent.
+- Submit Data Request.
+- Delete Personal Data.
+- Verify Parent Approval.
+
+Data:
+- Privacy API.
+- Firestore Adapter.
+- Drift Adapter.
+- Privacy Repository Implementations.
+
+UI doğrudan Firestore veya backend işlemi gerçekleştirmemelidir.
+
+---
+
+# 18. PERFORMANCE & RELIABILITY
+
+- Aydınlatma metinleri cache edilebilir olmalıdır.
+- Güncel metin versiyonu backend tarafından yönetilmelidir.
+- Kullanıcı tercihleri gereksiz yere tekrar yüklenmemelidir.
+- Başvuru ve silme süreçleri asenkron job olarak yürütülebilmelidir.
+- Tekrarlanan silme talepleri kontrol edilmelidir.
+- Consent kayıtları idempotent olmalıdır.
+- Silme işlemleri tüm veri kaynaklarını kapsamalıdır.
+- Başarısız silme işlemleri takip edilmelidir.
+- Kritik işlemlerde audit log oluşturulmalıdır.
+
+---
+
+# 19. TEST REQUIREMENTS
+
+## Unit Tests
+
+- Notice version management.
+- Notice presentation tracking.
+- Consent creation.
+- Consent withdrawal.
+- Parent approval.
+- Retention policy.
+- Data deletion workflow.
+- Data export.
+- Privacy request deadline.
+- Authorization checks.
+
+## Widget Tests
+
+- Aydınlatma metni görünümü.
+- Açık rıza görünümü.
+- Ayrı rıza seçenekleri.
+- Reddetme davranışı.
+- Ebeveyn kontrolü.
+- Gizlilik ayarları.
+- KVKK talep formu.
+- Responsive görünüm.
+
+## Integration Tests
+
+- İlk kayıt sırasında aydınlatmanın sunulması.
+- Farklı aydınlatma versiyonlarının yüklenmesi.
+- İsteğe bağlı rıza verilmesi.
+- Rızanın geri çekilmesi.
+- Ebeveyn onayı.
+- Veri düzeltme başvurusu.
+- Veri indirme başvurusu.
+- Hesap silme.
+- Firestore ve backend verilerinin silinmesi.
+- Üçüncü taraf silme süreçleri.
+
+---
+
+# 20. ACCEPTANCE CRITERIA
+
+- [ ] Veri sorumlusu bilgileri tanımlandı.
+- [ ] Veri envanteri oluşturuldu.
+- [ ] Veri işleme amaçları belirlendi.
+- [ ] Hukuki işleme şartları belirlendi.
+- [ ] Aydınlatma metni hazırlandı.
+- [ ] Aydınlatma ve açık rıza ayrıldı.
+- [ ] Açık rıza yönetimi tamamlandı.
+- [ ] Rıza geri çekme tamamlandı.
+- [ ] Çocuk veri koruma süreci tamamlandı.
+- [ ] Ebeveyn kontrolü tamamlandı.
+- [ ] Üçüncü taraf veri işleme envanteri oluşturuldu.
+- [ ] Yurt dışına veri aktarımı değerlendirildi.
+- [ ] Veri saklama politikası oluşturuldu.
+- [ ] Veri silme mekanizması tamamlandı.
+- [ ] KVKK başvuru merkezi tamamlandı.
+- [ ] RBAC kontrolleri tamamlandı.
+- [ ] Security testleri başarılı.
+- [ ] Integration testleri başarılı.
+- [ ] Hukuki metinler uzman incelemesinden geçti.
+
+---
+
+# 21. FINAL DEVELOPMENT RULES
+
+1. Aydınlatma Metni ve Açık Rıza Metni ayrı tutulmalıdır.
+2. Aydınlatma yükümlülüğü açık rızaya bağlanmamalıdır.
+3. Her veri işleme amacı için ayrı hukuki dayanak belirlenmelidir.
+4. Gereksiz kişisel veriler toplanmamalıdır.
+5. Çocuk kullanıcıların veri güvenliği öncelikli olmalıdır.
+6. 16+ kategori otomatik olarak yetişkin kabul edilmemelidir.
+7. Ebeveyn ve yasal temsilci süreçleri ayrı yönetilmelidir.
+8. Açık rıza geri alınabilir olmalıdır.
+9. Kullanıcı hesap silme hakkını uygulama içerisinden kullanabilmelidir.
+10. Veri silme işlemi Firestore ile sınırlı kalmamalıdır.
+11. Yurt dışına veri aktarımı hukuki mekanizması belirlenmelidir.
+12. Kritik işlemler backend tarafından doğrulanmalıdır.
+13. Audit kayıtları güvenli ve denetlenebilir olmalıdır.
+14. Veri saklama süreleri açıkça tanımlanmalıdır.
+15. Privacy Management Clean Architecture kurallarına uygun geliştirilmelidir.
+
+**SONUÇ:** KVKK Management System, uygulamanın tüm kişisel veri yaşam döngüsünü yöneten; kayıt, aydınlatma, açık rıza, ebeveyn kontrolü, veri aktarımı, veri güvenliği, saklama, silme ve kullanıcı başvurularını kapsayan merkezi bir gizlilik yönetim modülü olarak geliştirilmelidir.

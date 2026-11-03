@@ -1,0 +1,54 @@
+Oyun amacı bulmaca çözerken aynı zamanda oyun oynayıp birikim yapmak
+yaş kategorileri her kategori için (kolay-orta-zor)
+0-7
+7-12
+12-16
+16-sonsuz
+
+bilmece türleri
+matematiksel işlemler
+bilgi soruları ile kutu doldurma
+wordle
+karışık harfler ile doldurma
+şıklı sorular
+
+
+
+Yumurta türleri
+
+dragon
+pterozor 
+trex
+anka
+elephant bird egg
+ebabil 
+ornitorenk
+
+
+
+yumurta zorluğu 6 çeşit
+gümüş
+bronz
+altın
+elmas
+nadir
+yekta
+
+
+
+
+yumurta belli bir sayıda dokunuş yaptıktan sonra yumurta kırılacak ondan sonra ondan soru gelecek. 100 oyun sonunda oyuncak hediyesi verilecek. istediği oyuncağı seçebilecek
+
+ilk aşamada 2. oyundan sonra 2.aşamada 5.soruda 3.aşamada son sorudan sonra gelecke. eğer ki sadece 9.soru için uzun reklam izlerse kaldığı yerden devam edecek ama farklı bir soru gelecek. 
+
+oyunun 25 elmas. 3 elmas ile geri dönme hakkı ve aynı soruya dönebiliyor ama bu da sadece 9. soru için geçerli
+
+hak bittikten sonra 250 tl karşılığında 100 elmas 100 tl karşılığında 50 elmas hediyesi 500 tl karşılığında 500 elmas
+
+premium isterse yani reklam olmadan oynamak isterse 40 lira yıllık 400 lira
+
+ilk 81 yumurta için 81 şehrin konsepti işlenecek. ve bu her 100 yumurtada bir tekrarlanacak
+
+istediği oyuncağı da para karşılığında alabilir (yumurta kırmadan alacaksa)
+
+

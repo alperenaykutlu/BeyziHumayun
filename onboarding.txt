@@ -1,0 +1,269 @@
+1. Tasarım hedefi
+Onboarding sıradan bir PageView içinde görsel, açıklama ve ileri butonundan oluşmayacak. Her adım kendi sahne kompozisyonuna, objelerine, animasyonuna ve kullanıcının gerçekleştireceği mikro etkileşime sahip olacak. Oyuncu yumurta kırmayı, bulmaca çözmeyi, elmasların kullanımını, 81 il / 100 yumurta ilerlemesini ve oyuncak ödülü hedefini deneyimleyerek öğrenecek.
+
+Tasarım karakteri: Osmanlı sarayı esintili fantastik oyun atmosferi; koyu bordo, altın ve krem ana renkler; mavi kubbeler, cam vitrinler, 3B hissi veren yumurtalar, büyülü parçacıklar, katmanlı parşömenler ve koleksiyon objeleri. Tarihî unsurlar oyunlaştırılmış dekor olarak kullanılır; gerçek tarihî temsil iddiası yoktur.
+
+Temel ilkeler:
+- Sahne tabanlı (scene-based) kompozisyon; ekranlar birbirinin kopyası olmayacak.
+- Animasyonlar kullanıcı eylemine tepki verecek; gereksiz otomatik hareket sınırlanacak.
+- Objeler ekranlar arasında shared-element dönüşümleriyle taşınacak.
+- Arka, orta, ön ve UI katmanları farklı hızlarda hareket ederek parallax oluşturacak.
+- İlk kullanım için anlaşılır, okunabilir, erişilebilir bir anlatım sunulacak.
+- Eğitim adımları gerçek elmas bakiyesini, ilerlemeyi, soru havuzunu veya ödül hakkını değiştirmeyecek.
+- Onboarding sırasında reklam, ödeme, izin isteme ve zorunlu satın alma gösterilmeyecek.
+2. Splash → onboarding geçişi
+Mevcut Splash Screen iki fazlıdır: onboarding.png logosu, ardından firstopened.png tam ekran açılış görseli. Splash'in başlatma ve yönlendirme sorumluluğu korunur.
+1. Splash Faz 2 (firstopened.png) tam ölçeğe ulaşır.
+2. Firebase/Drift/Auth/Config başlatma işlemleri tamamlanır veya yönetilebilir hata durumuna geçilir.
+3. İlk açılış ve onboarding tamamlanmamışsa OnboardingPage açılır.
+4. firstopened.png üstüne 300–500 ms boyunca ışık/parçacık katmanı bindirilir; sahne 1 arka planına crossfade yapılır.
+5. Önceki ekran navigation stack'e geri dönülecek şekilde eklenmez (go/replacement).
+Önemli: Splash animasyonu onboarding'in içinde tekrar oynatılmaz. Splash ile onboarding farklı sorumluluklara sahiptir. Mevcut Splash renk tokenları ve route öncelikleri korunur: bakım → zorunlu güncelleme → onboarding → auth/profil → home.
+3. Sahne sıralaması ve metinler
+No	Sahne	Başlık	Etkileşim	Sonraki sahneye geçiş
+01	Büyülü Saraya Hoş Geldin	Bir Yumurta, Binbir Sürpriz!	Altın mühre dokun	Mühür açılır, yumurta belirir
+02	Yumurtanın Sırrı	Dokun, Çatlat, Keşfet!	Eğitim yumurtasına 4 dokunuş	Kabuktan parşömen yükselir
+03	Zekânı Konuştur	Her Yumurtada Yeni Bir Zekâ Oyunu!	Bulmaca çarkını döndür, örnek soru çöz	Parşömen hazine sandığına katlanır
+04	Elmasların Gücü	25 Elmasla Maceraya Başla!	Elmas sayacını ve 3 elmaslık örneği incele	Elmaslar harita yıldızlarına dönüşür
+05	81 İlden 100 Yumurtaya	Her Yumurta Yeni Bir Adım!	Harita rotasını kaydır	100. yumurta hazine kapısını açar
+06	Hümayun Oyuncak Hazinesi	100 Yumurta, Bir Oyuncak Seçimi!	Cam vitrinlerde oyuncakları incele	Seçilen vitrin ışığı son sahneye taşır
+07	Macerana Başla	Hümayun Macerası Seni Bekliyor!	Başla mührüne dokun	Auth/profil/yaş seçimine yönlen
+
+
+Metin kuralı: 100 yumurta sonunda oyuncak seçme hakkı, ödülün koşulsuz teslim edileceği şeklinde sunulmamalı. Gerçek kampanya/teslimat koşulları ilgili sayfada açıkça belirtilmeli. Eğitimde sanal elmas harcama gerçek bakiyeden düşülmez.
+4. Sahne 01 — Büyülü Saraya Hoş Geldin
+Kompozisyon
+- Arka katman: koyu bordo gökyüzü, yumuşak yıldız ve ışık hareketleri.
+- Orta katman: mavi kubbeli saray, altın işlemeli kemerler ve uzak hazine kapısı.
+- Ön katman: hafif salınan krem renkli büyük yumurta, iki yanda dekoratif sütunlar.
+- UI: üstte küçük marka imzası, ortada kısa başlık, altta altın mühür biçimli Keşfet kontrolü.
+Animasyon
+- 0–600 ms: splash görselinden sahneye crossfade + hafif kamera yaklaşması.
+- 600–1300 ms: iki kemer yatay açılır; arka plan 8–12 dp parallax yapar.
+- 1300–2000 ms: yumurta translateY ve scale ile yükselir.
+- 2000–2500 ms: başlık fade/slide ile görünür.
+- Bekleme: yumurtada düşük genlikli breathing, çevrede az sayıda altın parçacık.
+- Mühür dokunuşu: press scale 1→0.94→1.04, 300 ms dönme, ışık halkası; sahne 02.
+Alt metin: “Her dokunuş yeni bir sır, her doğru cevap seni bir ödüle yaklaştırır.”
+5. Sahne 02 — Yumurtanın Sırrı
+Kompozisyon
+- Büyük, farklı yumurta türlerine gönderme yapan dekoratif yumurta; altın kaide.
+- Arka planda dairesel büyülü desenler, kenarlarda küçük kabuk simgeleri.
+- Alt bölümde “Yumurtaya dokun” yönlendirmesi ve 4 bölümlü dokunma ilerlemesi.
+Etkileşim durumları
+1. İlk dokunuş: kısa eğilme/sallanma, toz parçacığı.
+2. İkinci dokunuş: birinci çatlak maskesi ve ince ses.
+3. Üçüncü dokunuş: ikinci çatlak maskesi, içten altın glow.
+4. Dördüncü dokunuş: kabuk parçaları dışarı hareket eder, içten parşömen çıkar.
+Her dokunuş için minimum 120 ms geri bildirim. Çok hızlı çoklu dokunmalar state machine ile sınırlandırılır. onTap ile ilerleme tekilleştirilir. Kırılma 600–900 ms; parçacıklar dekoratiftir. HapticFeedback.selectionClick/`lightImpact` platform koşullarına göre kullanılabilir.
+
+Alt metin: “Yumurtayı kır, içindeki sürpriz soruyu keşfet.”
+
+Not: 4 dokunuş onboarding'e özeldir; gerçek oyunun yumurta türü/zorluk/dokunuş hesabı kullanılmaz.
+6. Sahne 03 — Zekânı Konuştur
+Kompozisyon
+- Açılan parşömen merkezde; çevresinde 5 ikonlu dönen bulmaca çarkı.
+- Her ikon için farklı minik animasyon: rakamlar, harf kutuları, Wordle kareleri, karışık harfler, cevap şıkları.
+- Seçili türde parşömenin içeriği değişir; çark yatay sürükleme veya erişilebilir ileri/geri kontrolleriyle döner.
+İçerik türleri
+- Matematiksel işlemler.
+- Bilgi sorusu ve harf kutularıyla cevap.
+- Wordle tipi harf-konum geri bildirimi.
+- Karışık harflerden kelime oluşturma.
+- Çoktan seçmeli soru.
+Bir kolay örnek çözmek yeterlidir. Örnek: 2 + 3 = ?, doğru yanıt 5. Doğru yanıt kısa altın başarı efekti tetikler; yanlış yanıtta sert ekran sallama kullanılmaz. Yaşa göre örnek soru uyarlanabilir, ancak yaş seçimi henüz yapılmadıysa yaş bağımsız, çok basit örnek gösterilir.
+
+Alt metin: “Matematikten kelimelere, her yumurtada farklı bir bulmaca!”
+7. Sahne 04 — Elmasların Gücü
+Kompozisyon
+- Bordo kadife üzerinde açılan altın hazine sandığı.
+- Sandıktan çıkan cam/parlak mavi elmaslar üstteki sayaca doğru akar.
+- Sayaç 0'dan 25'e yükselir (yalnızca gösterim animasyonu).
+- 3 elmasın özel kullanımını gösteren etkileşimli küçük bilgi kartı.
+Kurallar
+- Oyuncu gerçek oyuna 25 elmas başlangıç bakiyesiyle girer.
+- 3 elmasla geri dönüş yalnızca 9. soru bağlamında geçerlidir; genel can yenileme olarak anlatılmaz.
+- Uzun ödüllü reklamla devam seçeneği de yalnızca ilgili oyun kuralında sunulur; onboarding'de reklam oynatılmaz.
+- Premium ve elmas paketi fiyatları onboarding'in merkezine konulmaz.
+- Sayaç ve örnek harcama sadece local demo state'tir; Firestore veya ekonomi repository'sine yazılmaz.
+Alt metin: “Elmasların özel anlarda yardımına koşar. Onları dikkatli kullan!”
+8. Sahne 05 — 81 İlden 100 Yumurtaya
+Kompozisyon
+- Stilize Türkiye haritası; 81 ili simgeleyen koleksiyon noktaları.
+- Altın bir rota ve yumurta işaretleri; rota boyunca kamera hareketi.
+- Uzakta 100. yumurtanın ardında ışıklı ödül kapısı.
+- Sayısal gösterim: 1 / 100 → 81 / 100 → 100 / 100 (yalnızca tanıtım).
+Hareket
+- Harita CustomPainter/vektör katmanında çizilir; rotanın belirli segmentleri PathMetric ile açılır.
+- Harita sürükleme ile kısmen keşfedilir; İlerle ile otomatik animasyon devam eder.
+- 81 il teması 100 yumurtalık döngü içinde kullanılır; 81–100 aralığının özgül il/tema dağılımı ürün kurallarında henüz netleştirilmemişse onboarding bunu uydurmaz.
+-
+  100. nokta parladığında saray kapısı açılır.
+Alt metin: “81 ilin izinde ilerle, 100 yumurtalık yolculuğunu tamamla.”
+9. Sahne 06 — Hümayun Oyuncak Hazinesi
+Kompozisyon
+- İki yanda uzayan raflar, merkezde perspektifli bir hazine koridoru.
+- Cam kubbe içindeki oyuncaklar, altın kilit sembolleri ve yansıma katmanı.
+- Raflar arasında yavaş yatay/parallax hareketi.
+- Kullanıcı vitrine dokununca oyuncak öne gelir; döner, parıldar ve bilgi kartı açılır.
+Kurallar
+- 100 yumurta tamamlandığında oyuncak seçme akışı tanıtılır.
+- Gerçek oyuncak katalog bilgileri daha sonra backend/catalog repository üzerinden gelir; onboarding demo görselleri gerçek stok veya teslim garantisi ifade etmez.
+- Oyuncakların ayrıca ücretli satın alınabilmesi burada ikincil bilgi olabilir; ödeme ekranı açılmaz.
+- Vitrinlerdeki kilitler eğitim amaçlıdır, gerçek unlock kaydı oluşturmaz.
+Başlık: “100 Yumurta, Bir Oyuncak Seçimi!”
+Alt metin: “Yumurtalarını tamamla, oyuncak koleksiyonunu keşfet.”
+10. Sahne 07 — Macerana Başla
+Kompozisyon
+- Önceki sahnelerden bir yumurta, bir parşömen, mavi elmas ve oyuncak vitrini dört yönden merkeze gelir.
+- Merkezde Beyz-i Hümayun amblemi belirir; altın bir halka çevresinde birleşir.
+- Arka plan koyu bordo; merkezde kontrollü sıcak ışık.
+- Tek baskın CTA: altın kabartmalı Maceraya Başla.
+Davranış
+- CTA yalnızca bir kez işlenir; çift tıklama engellenir.
+- onboardingCompleted tercihi kalıcı yerel depoya yazılır.
+- Sonraki route, auth/profil/yaş durumu kontrol edilerek belirlenir.
+- Yaş seçimi onboarding tanıtımının içine zorla yerleştirilmez; profil kurulumu aşamasında özel slider ile yapılır. Oyuncak tercihi varsa ayrıca özel dairesel/Z çizgili seçiciyle alınır.
+- Hesap/ebeveyn onayı gerekli durumlarda ilgili akışa yönlendirilir.
+Alt metin: “İlk yumurtan seni bekliyor!”
+11. Navigasyon ve ilerleme kontrolü
+- Ekranlar OnboardingFlowController state machine üzerinden yönetilir.
+- currentScene, scenePhase, interactionCompleted, transitionLocked, isReducedMotion, onboardingCompleted ayrı alanlardır.
+- İlk ekran dışında Geri erişilebilir; geçiş sırasında tekrar dokunma kilitlenir.
+- Atla kontrolü ilk tanıtım ekranından itibaren erişilebilir; atlama son onay/kurulum yönlendirmesine gider. Yaş, ebeveyn onayı ve zorunlu hukuki akışlar atlanmaz.
+- Sahne göstergesi standart nokta dizisi yerine 7 segmentli ince altın işlemeli bir ilerleme şerididir; ekran okuyucular için “3 / 7” okunur.
+- Yatay swipe tüm sahnelerde zorunlu değildir; yumurta kırma ve çark sürükleme ile gesture çatışması önlenir.
+- Uygulama arka plana alınırsa animasyon durdurulur; geri gelince tutarlı state'ten devam eder.
+- Onboarding yarıda kalırsa yeniden açılışta ilk sahneden başlatmak veya son tamamlanan sahneden devam etmek ürün kararıdır; varsayılan son tamamlanan sahneden devam.
+12. Tasarım tokenları
+Mevcut Splash paleti değiştirilmez:
+Token	Hex	Kullanım
+bgDeep	#4A0D14	Ana koyu arka plan
+burgundy	#7A1422	Saray yüzeyleri
+crimson	#A8202D	Dekoratif kırmızı
+gold	#E0A526	Çerçeve ve işlemeler
+goldLight	#FFD45E	Işık, vurgu, CTA
+goldDark	#A8691A	Altın gölge
+eggCream	#F6E7C8	Yumurta ve açık metin
+parchment	#F3E3BD	Soru parşömeni
+domeBlue	#1F5FA6	Saray kubbeleri
+diamondCyan	#5CC8F0	Elmas
+questionPurple	#8E4FC0	Bulmaca vurgu
+textOnDark	#FFF4DC	Koyu zeminde metin
+
+
+Ek yüzeyler gradient, yarı saydam katman ve ışık maskeleriyle türetilir. Yeni ekranlar için rastgele farklı ana palet kullanılmaz.
+13. UI component ve asset stratejisi
+Kritik: Tek bir tam ekran AI görselini arka plan yapıp üstüne metin eklemek yeterli değildir. Etkileşimli öğeler bağımsız katmanlar/assetler olmalıdır.
+
+Önerilen varlıklar:
+- palace_background.webp, palace_arch_left.webp, palace_arch_right.webp
+- royal_egg_base.webp, royal_egg_crack_01.webp, royal_egg_crack_02.webp, egg_shell_fragments.webp
+- parchment_closed.webp, parchment_open.webp, puzzle_wheel.svg
+- treasure_chest_closed.webp, treasure_chest_open.webp, diamond.webp
+- turkey_map.svg, route_markers.svg, reward_gate.webp
+- toy_shelf.webp, glass_dome.webp, toy_demo_*.webp
+- royal_seal.webp, gold_particles.webp veya programatik parçacıklar
+Animasyonlarda Rive uygun yerlerde (yumurta, mühür, sandık) state machine için; Flutter AnimationController ve CustomPainter harita, parallax, parşömen ve geçişler için kullanılabilir. Lottie hazır dekoratif animasyonlarda tercih edilebilir. Hepsini aynı anda zorunlu kılma; platform maliyetini ölç.
+
+Mevcut merkezi Button Design System kullanılacak. Onboarding için RoyalSealButton, GoldenPrimaryButton, IconBackButton varyantları eklenebilir; her sahne kendi bağımsız buton sistemini üretmez. Pressed/loading/disabled/focus/error durumları merkezi component sözleşmesine uyar.
+14. Flutter dosya organizasyonu
+lib/
+  core/
+    theme/app_colors.dart
+    constants/asset_paths.dart
+    routing/app_router.dart
+    widgets/buttons/
+  features/
+    onboarding/
+      domain/
+        entities/onboarding_progress.dart
+        repositories/onboarding_repository.dart
+        usecases/get_onboarding_status.dart
+        usecases/complete_onboarding.dart
+      data/
+        datasources/onboarding_local_datasource.dart
+        repositories/onboarding_repository_impl.dart
+      presentation/
+        pages/onboarding_page.dart
+        controllers/onboarding_flow_controller.dart
+        providers/onboarding_providers.dart
+        widgets/
+          onboarding_scene_shell.dart
+          onboarding_progress_ornament.dart
+          scene_transition_layer.dart
+          royal_seal_button.dart
+          parallax_palace.dart
+          interactive_egg.dart
+          puzzle_carousel_wheel.dart
+          diamond_treasure.dart
+          province_journey_map.dart
+          toy_treasure_gallery.dart
+        scenes/
+          welcome_scene.dart
+          egg_break_scene.dart
+          puzzle_scene.dart
+          diamond_scene.dart
+          province_scene.dart
+          toy_reward_scene.dart
+          adventure_start_scene.dart
+        animations/
+          onboarding_motion_tokens.dart
+          onboarding_scene_transitions.dart
+Widgetlar yalnızca sunum ve kullanıcı etkileşimi yapar; veri erişimi repository katmanından geçer. Controller animasyon ve iş akışını koordine eder, Firebase işlemleri widgetlara yazılmaz.
+15. Animasyon ve performans sözleşmesi
+- 60 FPS hedef; düşük güçlü cihazlarda parçacık sayısı ve blur azaltılır.
+- Geçişler genellikle 300–700 ms; büyük sahne olayları 700–1200 ms; uzun intro zorunlu bekletilmez.
+- TickerProvider, AnimationController, TweenSequence, CurvedAnimation, AnimatedBuilder ve RepaintBoundary bilinçli kullanılır.
+- CustomPainter sadece değişen layer'ı boyar; shouldRepaint doğru uygulanır.
+- Assetler bir sonraki sahne için precacheImage ile önceden yüklenir.
+- dispose ile controller/stream kaynakları temizlenir.
+- Ağ erişimi onboarding'i bloke etmez; demo içeriği yerel çalışır.
+- MediaQuery.disableAnimations durumunda tüm kritik içerik sade fade/instant geçişlerle erişilebilir olur.
+- Ekran okuyucu için her sahnede başlık, açıklama, buton ve ilerleme semantiği vardır.
+- Metin ölçeklendirme, SafeArea, 320 dp dar telefon ve tablet test edilir.
+- Yoğun flaş, hızlı strobing ve aşırı titreşim kullanılmaz; sesler kullanıcı ayarlarına uyar.
+16. Veri, güvenlik ve çocuk kullanıcılar
+- Onboarding tamamlandı bayrağı yerel depoda saklanır; hesapla senkronizasyon opsiyonel ve kurallı olabilir.
+- Demo elmas, oyuncak, yumurta, soru ve rota ilerlemesi gerçek hesap state'inden ayrıdır.
+- Tanıtım sırasında kişisel veri, yaş, adres, konum veya ödeme bilgisi istenmez.
+- Yaş grubu ve gerekiyorsa ebeveyn onayı sonraki profil kurulumunda alınır.
+- Çocuklara yönelik reklamlarda kişiselleştirme kısıtları ve mağaza politikaları ayrıca uygulanır.
+- İlk açılışta Google giriş işlemi açık kullanıcı eylemi olmadan tetiklenmez.
+- Firestore'a gereksiz onboarding mikro etkileşimleri yazılmaz.
+17. Örnek state machine
+SplashFinished
+  → OnboardingStatusCheck
+  → Welcome
+  → EggBreak
+  → PuzzleDiscovery
+  → DiamondIntroduction
+  → ProvinceJourney
+  → ToyGallery
+  → AdventureStart
+  → PersistOnboardingCompleted
+  → RouteResolver
+      → Authentication / ProfileSetup / AgeSelection / Home
+Her sahne idle → entering → interactive → exiting → completed durumlarını izler. Geçiş kilidi açıkken ikinci navigation çalışmaz. Hata durumunda sahne varsayılan statik görünümle devam edebilir; kalıcı tercih yazımı başarısızsa kullanıcıya tekrar deneme sunulur.
+18. Test senaryoları
+Unit: Sahne geçişleri, atlama, geri dönme, tekrar dokunma, tamamlandı flag'i, route resolver, demo state'in gerçek bakiyeyi değiştirmemesi.
+
+Widget: Yumurtanın 4 dokunuşta kırılması, çarkın 5 türü göstermesi, 25 elmas sayacı, 81/100 anlatımı, oyuncak vitrini, CTA durumları, semantik etiketler.
+
+Golden: Küçük telefon, uzun telefon, tablet, yüksek metin ölçeği, açık/kapalı reduced motion.
+
+Integration: İlk kurulumdan onboarding'e geçiş; tamamlandıktan sonra tekrar açılmaması; internet yokken akışın bitmesi; auth eksikliği; uygulamanın arka plana alınıp geri gelmesi.
+19. Kabul kriterleri
+- [ ] Splash Faz 2'den sahne 01'e görsel kopma olmadan geçiliyor.
+- [ ] 7 sahnenin her birinin farklı görsel kompozisyonu ve etkileşimi var.
+- [ ] Yumurta gerçek dokunma ile aşamalı çatlıyor ve kırılıyor.
+- [ ] 5 bulmaca türü tanıtılıyor; en az bir örnek çözülebiliyor.
+- [ ] 25 başlangıç elması ve 9. soruya özel 3 elmas geri dönüş kuralı doğru anlatılıyor.
+- [ ] 81 il / 100 yumurta kurgusu gösteriliyor; tanımlanmamış içerik uydurulmuyor.
+- [ ] Oyuncak vitrinleri hareketli ve etkileşimli.
+- [ ] Eğitim hiçbir gerçek ekonomi veya ödül kaydını değiştirmiyor.
+- [ ] Atla, Geri, erişilebilirlik ve reduced-motion çalışıyor.
+- [ ] İlk açılış / sonraki açılış yönlendirmesi doğru.
+- [ ] Merkezi tema ve Button Design System korunuyor.
+- [ ] Android/iOS performans ve widget testleri başarılı.
+Uygulama notu: Bu doküman UI/UX ve geliştirme spesifikasyonudur. Görsel assetlerin, Rive state machine dosyalarının ve Flutter implementasyonunun ayrıca üretilmesi gerekir. Mevcut Splash Screen'in onboarding.png adlı logo asseti ile bu belgede tanımlanan OnboardingPage birbirinden farklı kavramlardır.

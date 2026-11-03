@@ -1,0 +1,175 @@
+Bu doküman, bulmaca çözerken ilerleyip oyuncak kazanılan yumurta kırma oyununun kapsamını, kurallarını, ekonomisini, mimarisini ve teknoloji seçimlerini tek yerde toplar.
+1. Amaç ve kapsam
+Oyunun amacı, oyuncunun bulmaca çözerek yumurta kırması ve 100 yumurtanın sonunda seçtiği oyuncağı kazanarak "birikim" yapmasıdır; eğlence ile ödül döngüsü tek akışta birleşir.
+• Platform: Flutter ile mobil (Android ve iOS), tek kod tabanı.
+• Mimari: Clean Architecture; backend Dart ile yazılır.
+• Veri: Sorular yerel veritabanında; oyuncu davranış verisi (oyun süresi, ilk kayıt, giriş sıklığı) Firestore'da.
+• Hedef kitle: 0-7, 7-12, 12-16 ve 16+ yaş; her grup için kolay, orta, zor seviye.
+• İçerik teması: İlk 81 yumurta 81 ilin konseptiyle işlenir; bu kurgu her 100 yumurtada bir tekrarlanır.
+2. Oyun akışı ve yumurta mekaniği
+Oyuncu yumurtaya dokunarak kırar, kırılan yumurtadan soru gelir ve 100 yumurta sonunda seçtiği oyuncağı kazanır.
+1. Oyuncu bir yumurta seçer; tür ve zorluk ilerlemesine göre belirlenir.
+2. Yumurta, belirli sayıda dokunuştan sonra kırılır.
+3. Kırılan yumurtadan soru gelir; sorular oyuncunun yaş grubuna ve seviyesine göre seçilir.
+4. Reklam noktaları: 1. aşamada 2. oyundan sonra, 2. aşamada 5. soruda, 3. aşamada son sorudan sonra (bu yorum bölüm 10'da teyit edilecek).
+5. Oyuncu 9. soruda başarısız olursa uzun reklam izleyerek kaldığı yerden devam eder; karşısına farklı bir soru gelir.
+6. Oyuncu 3 elmas harcayarak geri dönüp aynı soruya dönebilir; bu hak yalnızca 9. soru için geçerlidir.
+7. Oyun 25 elmasla başlar; hak bitince elmas paketi satın alınır (bölüm 5).
+8. 100 yumurta tamamlanınca oyuncu istediği oyuncağı seçer; yumurta kırmadan para karşılığı da alabilir.
+9. İlk 81 yumurta 81 ilin konseptiyle işlenir; bu kurgu her 100 yumurtada bir tekrarlanır.
+3. Yaş grupları, zorluk ve bulmaca türleri
+Dört yaş grubu (0-7, 7-12, 12-16, 16+) üç seviyede (kolay, orta, zor) 12 içerik kümesi oluşturur; her kümede beş bulmaca türü kullanılır.
+Bulmaca türü
+Mekanik
+Uygun paket
+Matematiksel işlemler
+Dört işlem ve ifade soruları; cevap klavye veya şık ile
+math_expressions, flutter_math_fork
+Bilgi soruları ile kutu doldurma
+Cevabın harfleri kutulara yazılır (bulmaca düzeni)
+crossword_puzzle
+Wordle
+Kelime tahmini; harf konumuna göre renkli geri bildirim
+Özel widget, flutter_animate
+Karışık harflerle doldurma
+Karıştırılmış harfler sıralandırır
+Özel widget, flutter_animate
+Şıklı sorular
+Çoktan seçmeli soru
+Özel widget
+4. Yumurta türleri ve zorluk kademeleri
+Yedi yumurta türü değerine göre sıralanır ve altı zorluk kademesi kolaydan zora doğru ilerler; iki sınıflandırmanın birbirine bağlanışı bölüm 10'da açık soru olarak duruyor.
+Değer sırası
+Yumurta türü
+1 (en değersiz)
+Ornitorenk
+2
+Dragon
+3
+Pterozor
+4
+T-Rex
+5
+Elephant bird egg
+6
+Anka
+7 (en değerli)
+Ebabil
+Zorluk kademeleri (kolaydan zora):
+1. Bronz
+2. Gümüş
+3. Altın
+4. Elmas
+5. Nadir
+6. Yekta
+5. Ekonomi ve gelir modeli
+Oyuncu 25 elmasla başlar, elmaslar hak olarak harcanır; gelir elmas paketlerinden, premium aboneliğinden ve reklamlardan gelir.
+Elmas paketi
+Fiyat (TL)
+Elmas
+TL / elmas
+Paket A
+100
+50
+2,00
+Paket B
+250
+100
+2,50
+Paket C
+500
+500
+1,00
+Kalem
+Değer
+Başlangıç bakiyesi
+25 elmas
+Geri dönme hakkı (yalnızca 9. soru)
+3 elmas
+Premium (reklamsız)
+40 TL ve 400 TL yıllık
+Uzun reklam
+9. soruda kaldığı yerden devam, farklı soru
+Oyuncak
+100 yumurta sonunda seçilir; yumurta kırmadan para karşılığı da alınabilir
+6. Fonksiyonel gereksinimler
+Sistem, oyuncunun yaş grubuna uygun soruları yumurta mekaniğiyle sunmalı, elmas ekonomisini yönetmeli ve ilerlemeyi hem yerelde hem Firestore'da tutmalıdır.
+ID
+Modül
+Gereksinim
+FR-01
+Profil
+Oyuncu yaş grubunu (0-7, 7-12, 12-16, 16+) seçer; içerik buna göre gelir.
+FR-02
+Soru
+Her yaş grubunda kolay, orta ve zor seviye bulunur.
+FR-03
+Soru
+Beş tür desteklenir: matematik, kutu doldurma, Wordle, karışık harf, şıklı soru.
+FR-04
+Yumurta
+Yumurta belirli sayıda dokunuştan sonra animasyonla kırılır.
+FR-05
+Yumurta
+7 yumurta türü ve 6 zorluk kademesi tanımlıdır; her yumurta kendi dokunuş sayısına sahiptir.
+FR-06
+Yumurta
+Her yumurta bir ilin konseptini taşır; ilk 81 yumurta 81 ili kapsar, kurgu her 100 yumurtada bir tekrarlanır.
+FR-07
+Reklam
+Reklam noktaları: 1. aşamada 2. oyundan sonra, 2. aşamada 5. soruda, 3. aşamada son sorudan sonra.
+FR-08
+Reklam
+9. soruda uzun reklam izleyen oyuncu kaldığı yerden devam eder ve farklı bir soru alır.
+FR-09
+Ekonomi
+Oyuncu 25 elmasla başlar; bakiye her işlemde güncellenir.
+FR-10
+Ekonomi
+3 elmas karşılığında geri dönülür; hak yalnızca 9. soruda kullanılabilir.
+FR-11
+Ekonomi
+Elmas paketleri satın alınabilir (100 TL/50, 250 TL/100, 500 TL/500 elmas).
+FR-12
+Premium
+Premium abonelik reklamları kaldırır; 40 TL ve yıllık 400 TL seçenekleri sunulur.
+FR-13
+Ödül
+100 yumurta tamamlanınca oyuncu katalogdan oyuncak seçer.
+FR-14
+Ödül
+Oyuncak, yumurta kırılmadan para karşılığı satın alınabilir.
+FR-15
+Veri
+Soru havuzu yerel veritabanından okunur; temel oyun çevrimdışı çalışır.
+FR-16
+Veri
+Oyun içi süre, ilk kayıt zamanı ve giriş sıklığı Firestore'a kaydedilir.
+FR-17
+Hesap
+Oyuncu Firebase Auth ile kimliğini doğrular; ilerleme hesaba bağlıdır.
+FR-18
+Senkron
+Bakiye, ilerleme ve satın almalar yerel veritabanı ile Firestore arasında eşlenir; satın almalar sunucuda doğrulanır.
+7. Fonksiyonel olmayan gereksinimler
+En kritik başlıklar çocuk verisi, ödeme ve elmas güvenliğidir; aşağıdaki sayısal hedefler önerilen başlangıç değerleridir.
+Alan
+Gereksinim
+Performans
+Animasyonlar 60 fps; açılış 3 saniyenin altında.
+Çevrimdışı
+Soru okuma ve oyun döngüsü çevrimdışı çalışır; senkron bağlantı gelince yapılır.
+Güvenlik
+Elmas bakiyesi ve satın almalar sunucuda doğrulanır; istemci bakiyeyi tek başına değiştiremez. Token'lar flutter_secure_storage'da tutulur; Firestore güvenlik kuralları yazılır.
+Ödeme
+Elmas ve premium gibi dijital ürünler Google Play Billing / Apple IAP ile alınır; PayTR yalnızca fiziksel oyuncak satışı için uygundur.
+Çocuk verisi
+0-12 yaş için ebeveyn onayı ve ebeveyn kapısı; kişiselleştirilmiş reklam kapalı; KVKK aydınlatma metni; Google Play Families ve Apple Kids kurallarına uyum.
+Gizlilik
+Konum, NFC gibi gereksiz izinler istenmez; yalnızca FR-16'daki kullanım verileri toplanır.
+Erişilebilirlik
+Okuma bilmeyen 0-7 grubu için sesli yönlendirme ve görsel ağırlıklı sorular.
+Test ve sürüm
+Unit, widget, golden ve integration testleri; Fastlane ile sürüm, FVM ile Flutter sürümü sabitleme.
+8. Mimari ve veri
+Oklar çağrı yönünü gösterir; repository arayüzleri domain katmanındadır, uygulamaları veri katmanında yer alır.

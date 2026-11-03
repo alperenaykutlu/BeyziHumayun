@@ -1,0 +1,142 @@
+<Rive version="1" kind="fragment">
+  <Artboard defaultStateMachineId="0:1001" width="240" height="220" name="ornitorenk" id="0:1000">
+    <Image x="120" y="110" assetId="0:100" name="Egg" id="0:1002"/>
+    <StateMachine name="Idle" id="0:1001">
+      <StateMachineLayer name="Motion" id="0:1003">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:1004"/></EntryState>
+        <AnimationState x="200" animationId="0:1005" id="0:1004"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="45" name="Float" id="0:1005">
+      <KeyedObject objectId="0:1002">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="110" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="104" frame="45" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard defaultStateMachineId="0:1011" width="240" height="220" name="dragon" id="0:1010">
+    <Image x="120" y="110" assetId="0:101" name="Egg" id="0:1012"/>
+    <StateMachine name="Idle" id="0:1011">
+      <StateMachineLayer name="Motion" id="0:1013">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:1014"/></EntryState>
+        <AnimationState x="200" animationId="0:1015" id="0:1014"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="45" name="Float" id="0:1015">
+      <KeyedObject objectId="0:1012">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="110" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="104" frame="45" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard defaultStateMachineId="0:1021" width="240" height="220" name="prex" id="0:1020">
+    <Image x="120" y="110" assetId="0:102" name="Egg" id="0:1022"/>
+    <StateMachine name="Idle" id="0:1021">
+      <StateMachineLayer name="Motion" id="0:1023">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:1024"/></EntryState>
+        <AnimationState x="200" animationId="0:1025" id="0:1024"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="45" name="Float" id="0:1025">
+      <KeyedObject objectId="0:1022">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="110" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="104" frame="45" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard defaultStateMachineId="0:1031" width="240" height="220" name="trex" id="0:1030">
+    <Image x="120" y="110" assetId="0:103" name="Egg" id="0:1032"/>
+    <StateMachine name="Idle" id="0:1031">
+      <StateMachineLayer name="Motion" id="0:1033">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:1034"/></EntryState>
+        <AnimationState x="200" animationId="0:1035" id="0:1034"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="45" name="Float" id="0:1035">
+      <KeyedObject objectId="0:1032">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="110" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="104" frame="45" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard defaultStateMachineId="0:1041" width="240" height="220" name="elephantbird" id="0:1040">
+    <Image x="120" y="110" assetId="0:104" name="Egg" id="0:1042"/>
+    <StateMachine name="Idle" id="0:1041">
+      <StateMachineLayer name="Motion" id="0:1043">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:1044"/></EntryState>
+        <AnimationState x="200" animationId="0:1045" id="0:1044"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="45" name="Float" id="0:1045">
+      <KeyedObject objectId="0:1042">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="110" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="104" frame="45" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard defaultStateMachineId="0:1051" width="240" height="220" name="anka" id="0:1050">
+    <Image x="120" y="110" assetId="0:105" name="Egg" id="0:1052"/>
+    <StateMachine name="Idle" id="0:1051">
+      <StateMachineLayer name="Motion" id="0:1053">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:1054"/></EntryState>
+        <AnimationState x="200" animationId="0:1055" id="0:1054"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="45" name="Float" id="0:1055">
+      <KeyedObject objectId="0:1052">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="110" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="104" frame="45" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <Artboard defaultStateMachineId="0:1061" width="240" height="220" name="ebabil" id="0:1060">
+    <Image x="120" y="110" assetId="0:106" name="Egg" id="0:1062"/>
+    <StateMachine name="Idle" id="0:1061">
+      <StateMachineLayer name="Motion" id="0:1063">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:1064"/></EntryState>
+        <AnimationState x="200" animationId="0:1065" id="0:1064"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="45" name="Float" id="0:1065">
+      <KeyedObject objectId="0:1062">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="110" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="104" frame="45" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <ImageAsset file="ornitorenk.png" name="ornitorenk" id="0:100"/>
+  <ImageAsset file="dragon.png" name="dragon" id="0:101"/>
+  <ImageAsset file="prex.png" name="prex" id="0:102"/>
+  <ImageAsset file="trex.png" name="trex" id="0:103"/>
+  <ImageAsset file="elephantbird.png" name="elephantbird" id="0:104"/>
+  <ImageAsset file="anka.png" name="anka" id="0:105"/>
+  <ImageAsset file="ebabil.png" name="ebabil" id="0:106"/>
+</Rive>

@@ -1,0 +1,965 @@
+Mimari karar kayıtları
+- State management: flutter_riverpod, riverpod_annotation, riverpod_generator; flutter_bloc, bloc, provider, signals aynı modül için paralel kullanılmaz.
+- Dependency injection: Riverpod provider'ları; yalnızca gerçekten gerekirse get_it + injectable alternatif olarak değerlendirilir.
+- Navigation: go_router; auto_route ve beamer eşzamanlı router olarak kullanılmaz. flutter_navigation paketinin kimliği/doğruluğu ayrıca incelenir.
+- HTTP: dio + retrofit, geliştirme için pretty_dio_logger (hassas başlık ve gövdeler maskelenerek).
+- Persistence: shared_preferences (basit cihaz tercihleri), drift (offline ilişkisel veri ve outbox), flutter_secure_storage (yalnızca uygun sırlar), cloud_firestore (hesap verileri); firebase_auth oturumunu SDK yönetir.
+- Animation: flutter_animate (hafif widget geçişleri), rive (uygun etkileşimli 2D varlıklar), lottie (hazır efektler), flame (oyun sahnesi), flame_audio veya flutter_soloud (ses motoru, birincil seçim yapılarak). flame_rive uyumluluğu doğrulanmadan temel bağımlılık yapılmaz.
+- UI: Merkezi tema ve oyun asset'leri esastır. flutter_svg, google_fonts, gap, auto_size_text, flutter_screenutil ve responsive_framework ihtiyaca göre; shadcn_ui, forui, flutter_platform_widgets, flex_color_ui gibi tasarım sistemleri aynı ekranda rastgele karıştırılmaz.
+- Payments: in_app_purchase dijital ürün/abonelik; fiziksel oyuncak için uygun ödeme sağlayıcısının güvenli yönlendirme veya SDK akışı; istemciden ödeme sonucu tek başına kabul edilmez.
+- Notifications: awesome_notifications + timezone yerel bildirimler; push gerekiyorsa firebase_messaging. background_fetch ve android_alarm_manager_plus ancak somut ve platformca desteklenen arka plan ihtiyacında kullanılır.
+- Backend-only: redis, shelf_cors_headers, jsonwebtoken gibi sunucu tarafı araçlar Flutter istemci bağımlılığı olarak eklenmez. JWT doğrulaması güvenilir backend'de yapılır; jwt_decoder istemcide yalnızca güvenilmeyen claim okuma için düşünülebilir.
+- Code generation: json_serializable, build_runner, retrofit_generator, drift_dev ve gerektiğinde freezed/`freezed_annotation` geliştirme bağımlılıkları olarak değerlendirilir.
+- Observability: logger veya talker_flutter geliştirme logları; sentry_flutter üretim hata takibi; çocuk verileri ve token'lar loglardan arındırılır.
+- Testing: flutter_test, test, mocktail, integration_test, patrol (native E2E ihtiyacında), golden_toolkit veya alchemist (tek ana golden yaklaşımı). mockito alternatif; bloc_test yalnızca BLoC kullanılırsa.
+- Tooling: FVM Flutter sürüm yönetimi, Fastlane build/release otomasyonu; bunlar pubspec.yaml Flutter runtime paketleri değildir.
+Paket adları ve kapsam düzeltmeleri
+Verilen ad	Doğru kullanım / karar
+sharedpreferences	shared_preferences
+flutter secure storage	flutter_secure_storage
+firestore	cloud_firestore
+firebase auth, firebase analytics	firebase_auth, firebase_analytics
+url_luncher	url_launcher
+caousel_slider	carousel_slider
+anroid_alarm_manager_plus	android_alarm_manager_plus
+awesome notfoications	awesome_notifications
+google_maps	Flutter harita entegrasyonunda google_maps_flutter
+lucide	Kullanılacak gerçek Flutter ikon paketinin pub.dev kimliği kontrol edilmeli; lucide_icons olası seçenek
+scadcn	Flutter'da kullanılacak somut paket seçilmeli; shadcn_ui ayrı bir seçenektir
+validators, gesture_detector, flutter_navigation	Somut paket kimliği ve gereklilik doğrulanmadan eklenmemeli; Flutter'ın yerleşik API'leri değerlendirilmeli
+FVM, Fastlane	CLI/CI araçları; uygulama bağımlılığı değil
+
+
+Kapsam dışı / koşullu modüller
+geolocator, geocoding, google_maps_flutter, nfc_manager, permission_handler yalnızca somut ve gerekçeli özelliklerde kullanılmalı. Settings ekranı konum veya NFC izni istememeli. Sipariş adresinde harita gerekirse yetişkin/ebeveyn kontrollü, isteğe bağlı akış olmalı. syncfusion_flutter_charts veya bakımı ve uyumluluğu teyit edilen alternatif grafik kütüphanesi istatistik ekranına aittir; Settings için zorunlu değildir. crossword_puzzle, math_expressions, flutter_math_fork, keyboard_actions, flutter_tilt, vector_math, cached_network_image, google_mobile_ads oyun/medya modüllerine aittir. introduction_screen, showcaseview, tutorial_coach_mark, smooth_page_indicator onboarding/eğitim modülüne aittir. flutter_native_splash açılış konfigürasyon aracıdır.
+Çocuk güvenliği ve ticari doğrulama
+Yaş grubu, reklam uygunluğu, ebeveyn onayı ve satın alma izinleri yalnızca istemci state'ine güvenilerek yönetilmez. Reklamlar yaş ve mağaza politikalarına göre yapılandırılır. Çocuk hesabı için analytics, hata izleme, bildirim ve üçüncü taraf SDK veri toplama davranışları ayrıca denetlenir. 100 yumurta sonunda fiziksel oyuncak kazanma vaadi; stok, maliyet, suistimal önleme, teslimat, tüketici mevzuatı ve mağaza politikaları açısından yayın öncesi ayrıca değerlendirilir.
+1. GENEL AMAÇ
+Settings Page, kullanıcının uygulama tercihlerini, hesap bilgilerini, oyun deneyimini, güvenlik ayarlarını ve gizlilik seçeneklerini yönetebileceği merkezi kontrol ekranıdır.
+
+Ayarlar ekranı bütün uygulama genelinde kullanılan ortak bir tasarım diline sahip olmalıdır.
+
+Sayfa aşağıdaki ana kategorilerden oluşmalıdır:
+1. Hesap ve Profil
+2. Oyun Ayarları
+3. Ses ve Animasyon
+4. Bildirim Ayarları
+5. Görünüm ve Dil
+6. Gizlilik ve Güvenlik
+7. Ebeveyn Kontrolü
+8. Premium ve Satın Almalar
+9. Veri ve Senkronizasyon
+10. Yardım ve Destek
+11. Uygulama Hakkında
+Ayarlar ekranı gereksiz derecede karmaşık olmamalıdır.
+
+Ana ekranda yalnızca ayar kategorileri ve önemli tercihlerin kısa özetleri gösterilmelidir. Detaylı işlemler kendi alt sayfalarında yönetilmelidir.
+2. GENERAL UI DESIGN
+2.1 Genel Yerleşim
+Settings Page dikey kaydırılabilir yapıda olmalıdır.
+
+Üst alan:
+- Geri dönme butonu.
+- Sayfa başlığı: Ayarlar.
+- Kullanıcı profil özeti.
+- Mevcut premium durumu.
+Orta alan:
+- Ayar kategorileri.
+- Ayar seçenekleri.
+- Toggle switch kontrolleri.
+- Seçim alanları.
+- Alt sayfa yönlendirmeleri.
+Alt alan:
+- Uygulama sürümü.
+- Gerekli yasal bağlantılar.
+- Çıkış yapma.
+- Hesap silme işlemi.
+2.2 Visual Design
+Ayarlar ekranı oyunun renkli tasarım diline uyum sağlamalıdır.
+
+Ancak oyun ekranları kadar yoğun animasyon kullanılmamalıdır.
+
+Tasarım özellikleri:
+- Yuvarlatılmış section container.
+- Sade ve okunabilir liste yapısı.
+- Kategori ikonları.
+- Açıklayıcı alt metinler.
+- Kontrollü arka plan renkleri.
+- Tutarlı spacing.
+- Hafif geçiş animasyonları.
+- Dokunma alanları yeterince büyük olmalı.
+Ayar seçenekleri kart veya liste satırı biçiminde gösterilebilir.
+
+Her ayar satırı aşağıdaki bileşenleri desteklemelidir:
+- Leading icon.
+- Title.
+- Description.
+- Trailing control.
+- Navigation indicator.
+- Optional status label.
+Toggle kullanılan ayarlarda satırın tamamına dokunulması ile toggle kontrolüne dokunulması aynı aksiyonu birden fazla kez tetiklememelidir.
+2.3 Responsive Design
+- Android ve iOS desteklenmelidir.
+- Tablet ekranlarına uyumlu olmalıdır.
+- Küçük ekranlarda taşma oluşmamalıdır.
+- Uzun açıklamalar alt satıra geçebilmelidir.
+- ScreenUtil kullanılacaksa merkezi ölçü sistemi korunmalıdır.
+- SafeArea uygulanmalıdır.
+- Text Scale Factor desteklenmelidir.
+3. ACCOUNT & PROFILE SETTINGS
+Bu bölüm kullanıcı hesabına ait bilgileri yönetir.
+3.1 Profile Summary
+Ana ayarlar ekranının üst bölümünde kullanıcı bilgileri gösterilmelidir.
+
+Gösterilecek bilgiler:
+- Profil fotoğrafı veya avatar.
+- Kullanıcı adı.
+- Hesap kimliği için gerekirse kısa ID.
+- Yaş bilgisi.
+- Yaş kategorisi.
+- Kayıt tarihi.
+- Premium durumu.
+Profil bilgileri kullanıcıya ait Firebase Authentication ve backend profil verilerinden alınmalıdır.
+3.2 Edit Profile
+Kullanıcı aşağıdaki bilgileri düzenleyebilmelidir:
+- Kullanıcı adı.
+- Profil fotoğrafı.
+- Oyuncak tercihleri.
+- Sesli yönlendirme tercihleri.
+Yaş bilgisi standart bir profil metni gibi serbestçe değiştirilememelidir.
+
+Yaş ve yaş kategorisi değişikliği çocuk güvenliği ve ebeveyn doğrulama kurallarına uygun şekilde ele alınmalıdır.
+
+Kullanıcı adı değişikliğinde:
+- Minimum ve maksimum karakter sınırı.
+- Yasaklı kelime kontrolü.
+- Uygunsuz kullanıcı adı kontrolü.
+- Benzersizlik kontrolü.
+- Backend doğrulaması.
+uygulanmalıdır.
+3.3 Connected Accounts
+Kullanılan kimlik doğrulama yöntemi gösterilmelidir.
+
+Desteklenen yöntemler:
+- Google Sign-In.
+- Firebase Authentication ile desteklenen diğer giriş yöntemleri.
+Kullanıcı bağlı hesabını görebilmeli ve desteklenen senaryolarda hesap bağlantısını yönetebilmelidir.
+
+Hesap bağlantısı kaldırılırken kullanıcının hesabına erişimini kaybetme ihtimali kontrol edilmelidir.
+4. GAME SETTINGS
+Oyuncunun oyun deneyimini kişiselleştirmesini sağlayan ayarlardır.
+4.1 Zorluk Sistemi — Kullanıcı Tarafından Değiştirilemez
+Kesin kural: Kullanıcı Ayarlar ekranından veya başka bir ekrandan oyun zorluğunu seçemez; kolay/orta/zor seçici, otomatik zorluk anahtarı veya zorluk değiştirme API'si sunulmaz.
+- İlk kayıt sırasında yaş bilgisi alınır; uygun yaş grubu belirlenir (0–7, 7–12, 12–16, 16+). Yaş sınırları çakışmayacak biçimde backend'de tanımlanmalıdır.
+- Sorular yalnızca oyuncunun doğrulanmış yaş grubuna ait içerik havuzundan gelir.
+- Kolay/orta/zor ilerlemesi oyun kuralları ve oyuncunun performansına göre sistem tarafından belirlenir. İlerleme algoritması, eşikler ve başarısızlık davranışı oyun tasarımında versiyonlanır.
+- Yumurta türü ve bronz/gümüş/altın/elmas/nadir/yekta kademeleri ayrı alanlardır; soru zorluğuyla eşdeğer sayılmaz.
+- İstemci yalnızca geçerli seviyeyi ve ilerleme durumunu salt okunur gösterir; değiştiremez.
+- Yetkili backend, ödül ve ekonomiyle ilişkili seviye/ilerleme doğrulamasını yapar. Offline sonuçlar güvenli senkronizasyon sonrasında kesinleştirilir.
+- Yaş grubu değişimi sıradan profil düzenlemesiyle yapılamaz; gerekli ebeveyn onayı ve yeniden değerlendirme gerekir.
+Örnek salt okunur durum modeli
+enum QuestionDifficulty { easy, medium, hard }
+
+class PlayerDifficultySnapshot {
+  final String ageGroup;
+  final QuestionDifficulty currentDifficulty;
+  final int progressionStage;
+  const PlayerDifficultySnapshot({
+    required this.ageGroup,
+    required this.currentDifficulty,
+    required this.progressionStage,
+  });
+}
+Ayarlar sayfasında DropdownButton<QuestionDifficulty>, Slider veya zorluk güncelleyen controller bulunmamalıdır.
+4.2 Gameplay Preferences
+Desteklenecek tercihler:
+- Otomatik sonraki soruya geçiş.
+- Soru geçiş animasyonları.
+- Oyun içi ipuçlarını gösterme.
+- Sesli oyun yönlendirmeleri.
+- Oyun sırasında dokunma geri bildirimi.
+- Eğitim ve açıklama animasyonlarını gösterme.
+Bu ayarlar oyun deneyimini etkileyebilir ancak ödül, elmas ve yumurta kurallarını değiştirmemelidir.
+4.3 Tutorial Settings
+Kullanıcı:
+- Oyun eğitimlerini tekrar açabilmeli.
+- Daha önce tamamladığı tanıtımları yeniden izleyebilmeli.
+- İlk kullanım ipuçlarını açıp kapatabilmelidir.
+Tutorial ayarlarının değiştirilmesi kullanıcı ilerlemesini sıfırlamamalıdır.
+5. SOUND & ANIMATION SETTINGS
+5.1 Sound Settings
+Ses ayarları ayrı bir bölümde yönetilmelidir.
+
+Desteklenecek seçenekler:
+- Master Sound.
+- Background Music.
+- Sound Effects.
+- Voice Guidance.
+Her ses kategorisi bağımsız kontrol edilebilmelidir.
+Master Sound
+Bütün uygulama seslerini kontrol eder.
+
+Kapalı olduğunda diğer ses kanalları kullanıcı tercihi olarak saklanmaya devam etmelidir.
+Background Music
+Ana menü ve oyun içi arka plan müziklerini yönetir.
+Sound Effects
+Aşağıdaki sesleri kontrol eder:
+- Yumurta dokunma sesi.
+- Yumurta kırılma sesi.
+- Elmas kazanma sesi.
+- Buton etkileşim sesleri.
+- Başarı ve hata sesleri.
+- Oyuncak açılma sesleri.
+Voice Guidance
+Özellikle okuma becerisi gelişmekte olan çocuklar için sesli yönlendirmeleri kontrol eder.
+
+Bu özellik kapatıldığında ekranın görsel kullanımını olumsuz etkilememelidir.
+5.2 Haptic Feedback
+Vibration paketi üzerinden titreşim ayarlanmalıdır.
+
+Seçenekler:
+- Açık.
+- Kapalı.
+Haptic feedback aşağıdaki durumlarda kullanılabilir:
+- Butona dokunma.
+- Yumurta kırma.
+- Oyuncak alanı açma.
+- Elmas kazanma.
+- Önemli işlem onayı.
+Titreşimler aşırı kullanılmamalıdır.
+5.3 Animation Settings
+Animasyon tercihleri:
+- Full Animations.
+- Reduced Animations.
+Reduced Animations seçildiğinde:
+- Gereksiz dekoratif animasyonlar kapatılmalı.
+- Uzun geçişler kısaltılmalı.
+- Sürekli çalışan arka plan animasyonları azaltılmalı.
+- Oyun mekaniğinin anlaşılması için gereken görsel geri bildirim korunmalı.
+Ayrıca işletim sisteminin Reduce Motion tercihi dikkate alınmalıdır.
+6. NOTIFICATION SETTINGS
+6.1 Bildirim Politikası — Zamanlama Sistem Tarafından Belirlenir
+Kesin kural: Kullanıcı bildirimlerin hangi saatte, hangi gün veya hangi sıklıkta gönderileceğini ayarlayamaz. Saat seçici, gün seçici, bildirim sıklığı slider'ı ve kullanıcıya açık zamanlama API'si bulunmaz.
+- Bildirimler sistemin önceden tanımlanmış, sürümlenebilir kurallarına göre oluşturulur.
+- Olay temelli bildirimler: sipariş durum değişikliği, kazanılmış ödülün durumu, önemli hesap/güvenlik olayları.
+- İsteğe bağlı hatırlatmalar: yalnızca ürün ve çocuk güvenliği politikası onaylanmışsa; gönderim zamanı backend/uygulama politikası tarafından seçilir.
+- Kullanıcıya planlanan saatler bilgi amaçlı gösterilebilir; düzenlenemez.
+- Uygulama işletim sisteminin bildirim iznini aşamaz. Kullanıcı cihaz ayarlarından bildirimleri kapatabilir.
+- Uygulama içi isteğe bağlı bildirim kategorileri açılıp kapatılabilir; bu kontroller zamanlamayı değiştirmez. Zorunlu servis bildirimleri için uygun kanal ve yasal gereksinimler ayrıca değerlendirilir.
+- Çocuklar için baskıcı tekrar hatırlatmaları, reklam izletme veya harcamaya yönlendiren bildirimler gönderilmez. Sessiz saatler ve sıklık sınırları sistem politikasıyla uygulanır.
+6.2 Notification Permission
+Bildirim izni ilk açılışta zorla istenmez. İzin uygun bağlamda açıklanarak talep edilir; reddedilirse oyun çalışmaya devam eder. Kullanıcı gerektiğinde cihaz bildirim ayarlarına yönlendirilir. İzin ve kategori tercihleri bildirim gönderme yetkisi olarak ayrı değerlendirilir.
+6.3 Notification Schedule — Read-only
+- Bildirim zamanı ve gönderim sıklığı yalnızca NotificationPolicy / sunucu konfigürasyonu üzerinden belirlenir.
+- Olay temelli push bildirimleri backend tarafından tetiklenir; yerel bildirimler sistemce planlanır.
+- Zaman dilimi ve yaz/kış saati dönüşümleri doğru uygulanır; timezone yerel planlama için kullanılır.
+- Sunucuda idempotency key, deduplication, rate limiting, teslimat denemesi ve iptal mantığı uygulanır.
+- Zamanlama değiştiren kullanıcı endpoint'i veya Firestore yazma yetkisi bulunmaz.
+- Bildirimlerin kesin teslim saati işletim sistemi ve güç yönetimi nedeniyle garanti edilemez.
+6.4 Notification Packages
+- awesome_notifications
+- timezone
+- background_fetch
+- android_alarm_manager_plus
+Sunucu üzerinden push notification gönderilecekse Firebase Cloud Messaging entegrasyonu da gereklidir. Bunun için firebase_messaging paketi mevcut paket listesine eklenmelidir.
+
+Yerel bildirimler ile sunucu kaynaklı push bildirimleri birbirinden ayrılmalıdır.
+7. APPEARANCE SETTINGS
+7.1 Theme Mode
+Uygulamada tema seçimi desteklenmelidir.
+
+Seçenekler:
+- System Default.
+- Light.
+- Dark.
+System Default seçildiğinde işletim sisteminin tema tercihi kullanılmalıdır.
+
+Tema değişikliği bütün uygulamaya uygulanmalıdır.
+
+Widget bazında farklı ve tutarsız tema kullanımı oluşmamalıdır.
+7.2 Design Settings
+Gelecekte desteklenebilecek tercihler:
+- Compact UI.
+- Standard UI.
+- Reduced Visual Effects.
+Bu seçenekler bütün component'lerin merkezi tasarım token'ları üzerinden yönetilmelidir.
+
+Kullanıcı deneyimini bozacak biçimde her ekran için ayrı tasarım ayarı oluşturulmamalıdır.
+7.3 Language Settings
+Başlangıçta Türkçe desteklenmelidir.
+
+Uluslararasılaştırma altyapısı gelecekteki dilleri destekleyecek şekilde hazırlanmalıdır.
+
+Desteklenebilecek diller:
+- Türkçe.
+- İngilizce.
+- Almanca.
+- Arapça.
+Kullanıcı dili değiştirdiğinde:
+- Menü metinleri.
+- Butonlar.
+- Uyarılar.
+- Soru arayüzleri.
+- Tarih formatları.
+- Sayısal formatlar.
+uygun şekilde güncellenmelidir.
+
+Dil değişikliği kullanıcı ilerlemesini etkilememelidir.
+
+Dil paketi için Flutter'ın resmi localization altyapısı ve intl kullanılmalıdır.
+8. PRIVACY & SECURITY SETTINGS
+Bu bölüm kullanıcı verileri ve hesap güvenliğini yönetir.
+8.1 Privacy Information
+Kullanıcı aşağıdaki bilgileri görüntüleyebilmelidir:
+- Hangi kişisel verilerin işlendiği.
+- Hangi oyun kullanım verilerinin tutulduğu.
+- Verilerin hangi amaçlarla kullanıldığı.
+- Firebase ve ilgili servislerin veri işleme rolleri.
+- Veri saklama ve silme politikaları.
+- Gizlilik politikası bağlantısı.
+8.2 Data Collection
+Sistemin topladığı temel oyun kullanım verileri açıkça belirtilmelidir.
+
+Örnekler:
+- İlk kayıt zamanı.
+- Oyun süresi.
+- Giriş sıklığı.
+- Oyun ilerlemesi.
+- Tamamlanan yumurta sayısı.
+- Satın alma ve sipariş kayıtları.
+Gereksiz kişisel veri toplanmamalıdır.
+
+Kullanıcıya gereksiz konum, NFC veya benzeri izinler istenmemelidir.
+8.3 Advertising Privacy
+Kullanıcı reklam ve gizlilik tercihlerini görüntüleyebilmelidir.
+- Reklamların kişiselleştirilmesiyle ilgili izinler.
+- Reklam gizliliği seçenekleri.
+- İlgili yasal gizlilik bildirimleri.
+- Uygun durumlarda reklam tercihlerini yönetme bağlantısı.
+Çocuk kullanıcılarda kişiselleştirilmiş reklamlar kapalı olmalı ve ilgili çocuk reklam politikaları uygulanmalıdır.
+
+Kullanıcıya reklam tercihleri sunulması, çocuklara yönelik güvenlik gereksinimlerini devre dışı bırakmamalıdır.
+8.4 Account Security
+Desteklenecek işlemler:
+- Bağlı giriş yöntemlerini görüntüleme.
+- Oturumu kapatma.
+- Hesap güvenliği hakkında bilgi.
+- Hesap silme talebi.
+Kimlik doğrulaması gerektiren kritik işlemlerde kullanıcının oturumu ve yetkisi backend tarafından kontrol edilmelidir.
+8.5 Delete Account
+Hesap silme işlemi ayrı bir ekranda yönetilmelidir.
+
+Akış:
+1. Kullanıcı hesap silme bölümüne girer.
+2. Hesabın silinmesiyle oluşacak sonuçlar açıklanır.
+3. Kullanıcıdan gerekli onay alınır.
+4. Gerekirse yeniden kimlik doğrulaması yapılır.
+5. Backend üzerinde hesap silme talebi oluşturulur.
+6. İlgili kişisel verilerin silinmesi veya yasal saklama gereksinimleri kapsamında tutulması yönetilir.
+7. Firebase Authentication hesabı uygun sırayla kaldırılır.
+8. İşlemin sonucu kullanıcıya bildirilir.
+Oyuncu ilerlemesi, sipariş geçmişi, ödeme kayıtları ve diğer veriler için ayrı veri saklama politikaları uygulanmalıdır.
+
+Hesap silme işlemi yalnızca cihazdaki token veya SharedPreferences verilerini temizlemekten ibaret olmamalıdır.
+
+Fiziksel siparişlere ilişkin yasal kayıtların saklanması gerekiyorsa bunlar hesap kimliğinden ayrıştırılarak mevzuata uygun şekilde tutulmalıdır.
+
+Çocuk hesabında gerekli ebeveyn doğrulama süreci uygulanmalıdır.
+9. PARENTAL CONTROL SETTINGS
+Uygulamanın hedef kitlesinde 0-7 ve 7-12 yaş grupları bulunduğu için ebeveyn kontrolü önemli bir modüldür.
+
+Bu bölüm çocuk kullanıcıya doğrudan yetişkin ayarlarına erişim vermemelidir.
+9.1 Parental Gate
+Ebeveyn kontrolü ekranına girişte uygun bir ebeveyn kapısı kullanılmalıdır.
+
+Özellikler:
+- Çocukların kolaylıkla aşamayacağı kontrol.
+- Ebeveyn işlemlerinin korunması.
+- İşlemin açık biçimde açıklanması.
+- Önemli kararlar öncesinde yeniden doğrulama.
+Basit bir matematik sorusu tek başına güçlü kimlik doğrulama olarak kabul edilmemelidir.
+
+Uygun yaş grubunda ebeveyn doğrulaması ve izin mekanizması uygulanmalıdır.
+9.2 Parent Settings
+Ebeveyn tarafından yönetilebilecek seçenekler:
+- Çocuk hesabı bilgileri.
+- Gizlilik tercihleri.
+- Bildirim tercihleri.
+- Satın alma ve sipariş izinleri.
+- Reklam ve veri işleme tercihleri.
+- Hesap silme süreci.
+- Veri politikaları.
+9.3 Purchase Protection
+Fiziksel oyuncak siparişleri ve ödeme işlemleri gerekli ebeveyn kontrolüyle yürütülmelidir.
+
+Özellikle çocuk kullanıcının doğrudan satın alma yapması engellenmelidir.
+
+Dijital ürün satın alımlarında da ilgili mağaza ve çocuk güvenliği gereksinimleri uygulanmalıdır.
+
+Ebeveyn doğrulaması uygulamanın kendi yetkilendirme mekanizmasıyla yönetilmelidir.
+10. PREMIUM & PURCHASE SETTINGS
+10.1 Premium Status
+Kullanıcı mevcut abonelik durumunu görebilmelidir.
+
+Gösterilecek bilgiler:
+- Premium durumu.
+- Abonelik türü.
+- Başlangıç tarihi.
+- Yenileme tarihi, mevcutsa.
+- Abonelik durumu.
+- Reklamsız kullanım bilgisi.
+10.2 Premium Management
+Kullanıcı:
+- Premium özelliklerini görüntüleyebilmeli.
+- Aboneliklerini yönetmek için ilgili mağazaya yönlendirilebilmeli.
+- Satın almaları geri yükleyebilmeli.
+- Abonelik durumunu kontrol edebilmelidir.
+Kullanılacak paket:
+
+in_app_purchase
+
+Abonelik satın alma, yenileme ve iptal durumları platform ve sunucu doğrulamasıyla kontrol edilmelidir.
+
+Premium durumunu istemci üzerinde elle değiştirmek mümkün olmamalıdır.
+10.3 Purchase History
+Kullanıcı geçmiş satın almalarını ve fiziksel oyuncak siparişlerini görüntüleyebilmelidir.
+
+Gösterilecek bilgiler:
+- Ürün adı.
+- İşlem tarihi.
+- Sipariş numarası.
+- Fiyat.
+- Sipariş türü.
+- Ödeme durumu.
+- Sipariş durumu.
+Dijital ürün işlemleri ile fiziksel ürün siparişleri ayrı kategorilerde gösterilmelidir.
+11. DATA & SYNCHRONIZATION SETTINGS
+Bu bölüm yerel ve bulut verileri arasındaki senkronizasyonu yönetir.
+11.1 Sync Status
+Gösterilecek bilgiler:
+- Son senkronizasyon zamanı.
+- Yerel veritabanı durumu.
+- Firestore bağlantı durumu.
+- Bekleyen işlem sayısı.
+- Senkronizasyon hatası.
+- Son başarılı senkronizasyon.
+11.2 Manual Sync
+Kullanıcı gerektiğinde manuel senkronizasyon başlatabilmelidir.
+
+İşleyiş:
+1. Kullanıcı Senkronize Et seçeneğine basar.
+2. Network durumu kontrol edilir.
+3. Bekleyen yerel işlemler alınır.
+4. Backend üzerinden senkronizasyon başlar.
+5. Çakışmalar kontrol edilir.
+6. Sonuç yerel veritabanına kaydedilir.
+7. Firestore ve yerel state güncellenir.
+8. Kullanıcıya sonuç bildirilir.
+11.3 Clear Cache
+Cache temizleme işlemi desteklenebilir.
+
+Ancak:
+- Oyun ilerlemesi silinmemeli.
+- Elmas bakiyesi kaybolmamalı.
+- Sipariş bilgileri silinmemeli.
+- Bekleyen senkronizasyon işlemleri kaybolmamalı.
+- Kullanıcı kimliği silinmemeli.
+Cache temizleme ile kullanıcı verisi silme birbirinden tamamen ayrılmalıdır.
+11.4 Offline Usage
+İnternet olmadığında:
+- Kullanıcı yerel oyun verilerine erişebilmeli.
+- Son senkronizasyon bilgisi görüntülenmeli.
+- Senkronizasyon butonu pasif veya beklemede olmalı.
+- Ödeme ve stok doğrulaması gerektiren işlemler başlatılmamalı.
+12. HELP & SUPPORT
+12.1 Help Center
+Kullanıcı aşağıdaki konularda yardım alabilmelidir:
+- Nasıl oynanır?
+- Yumurta sistemi nasıl çalışır?
+- Elmas nasıl kazanılır?
+- Ücretsiz oyuncak nasıl alınır?
+- Oyuncak siparişi nasıl verilir?
+- Reklam sistemi nasıl çalışır?
+- Premium üyelik nedir?
+- Ödeme sorunları nasıl çözülür?
+- Hesap güvenliği.
+Yardım içerikleri kategori bazında düzenlenmelidir.
+12.2 Contact Support
+Kullanıcı destek talebi oluşturabilmelidir.
+
+Destek formu:
+- Konu.
+- Talep kategorisi.
+- Açıklama.
+- İlgili sipariş numarası, isteğe bağlı.
+Destek talebi backend üzerinden gönderilmelidir.
+
+Kullanıcının hassas bilgilerini gereksiz şekilde göndermesi engellenmelidir.
+
+Çocuk kullanıcılar için gerekli iletişim süreçleri ebeveyn veya yetkili hesap üzerinden yönetilmelidir.
+12.3 Bug Report
+Uygulama içerisinde hata bildirme mekanizması bulunabilir.
+
+Gönderilebilecek bilgiler:
+- Uygulama sürümü.
+- İşletim sistemi.
+- Hata kategorisi.
+- Hata açıklaması.
+- İsteğe bağlı log referansı.
+Access token, şifre ve hassas kişisel bilgiler gönderilmemelidir.
+13. ABOUT APPLICATION
+Bu bölüm uygulamanın yasal ve teknik bilgilerini içerir.
+
+Gösterilecek bilgiler:
+- Uygulama adı.
+- Uygulama logosu.
+- Sürüm numarası.
+- Build number.
+- Geliştirici bilgisi.
+- Kullanım koşulları.
+- Gizlilik politikası.
+- Açık kaynak lisansları.
+Desteklenecek yönlendirmeler:
+- Gizlilik politikası.
+- Kullanım şartları.
+- Lisanslar.
+- Destek sayfası.
+Harici bağlantılar url_launcher ile açılmalıdır.
+
+Sürüm bilgileri uygulama paketinden alınmalı, sabit metin olarak yazılmamalıdır.
+14. LOGOUT SYSTEM
+14.1 Logout Flow
+Çıkış işlemi ayrı bir onay mekanizmasıyla gerçekleştirilmelidir.
+
+Kullanıcıya:
+
+"Hesabından çıkış yapmak istediğine emin misin?"
+
+mesajı gösterilmelidir.
+
+Çıkış işlemi:
+1. Bekleyen senkronizasyon işlemleri kontrol edilir.
+2. Gerekli veriler güvenli şekilde saklanır.
+3. Firebase Authentication oturumu kapatılır.
+4. Google hesabı bağlantısına ait uygulama oturumu uygun şekilde yönetilir.
+5. Güvenli oturum verileri temizlenir.
+6. Riverpod kullanıcı state'leri sıfırlanır.
+7. Kullanıcı giriş ekranına yönlendirilir.
+Çıkış yapmak kullanıcı hesabını veya sunucudaki oyun ilerlemesini silmemelidir.
+
+Bekleyen senkronizasyon varsa veri kaybı yaşanmaması için kullanıcı bilgilendirilmelidir.
+15. STATE MANAGEMENT
+Flutter Riverpod kullanılmalıdır.
+
+Ayarlar tek bir devasa state içerisinde tutulmamalıdır.
+
+Ayar kategorilerine göre ayrılmış state yapısı kullanılmalıdır.
+15.1 Account Settings State
+- userProfile
+- username
+- profileImage
+- authenticationProvider
+- ageCategory
+- premiumStatus
+15.2 Game Settings State
+- currentDifficulty (salt okunur; gameplay servisinden)
+- autoNextQuestion
+- showHints
+- tutorialEnabled
+- voiceGuidanceEnabled
+15.3 Sound Settings State
+- masterSound
+- backgroundMusic
+- soundEffects
+- voiceVolume
+- hapticFeedback
+15.4 Appearance State
+- themeMode
+- language
+- reducedAnimations
+- uiDensity
+15.5 Notification State
+- notificationsEnabled
+- gameReminders
+- rewardNotifications
+- orderNotifications
+- systemAnnouncements
+- notificationPolicyVersion (salt okunur)
+15.6 Privacy State
+- privacyPreferences
+- advertisingPrivacy
+- dataProcessingConsent
+- parentalApprovalStatus
+15.7 Sync State
+- isSyncing
+- lastSyncAt
+- pendingOperations
+- syncError
+- connectionStatus
+Her kategori için bağımsız güncelleme ve yükleme durumu bulunmalıdır.
+
+Ayarların tamamı tek bir API isteğiyle güncellenmek zorunda olmamalıdır.
+16. DATA STORAGE STRATEGY
+16.1 SharedPreferences
+Hafif ve kullanıcıya ait cihaz tercihleri için kullanılabilir.
+
+Örnekler:
+- Theme Mode.
+- Dil tercihi.
+- UI tercihleri.
+- Geçici onboarding gösterim bilgileri.
+16.2 Drift
+Yerel olarak saklanması ve çevrimdışı çalışması gereken kullanıcı tercihleri için kullanılabilir.
+
+Örnekler:
+- Oyun ayarları.
+- Ses tercihleri.
+- Bildirim tercihleri.
+- Bekleyen senkronizasyon işlemleri.
+- Son senkronizasyon zamanı.
+16.3 Flutter Secure Storage
+Güvenli saklanması gereken oturum bilgileri ve hassas token verileri için kullanılmalıdır.
+
+Sıradan kullanıcı tercihleri burada saklanmamalıdır.
+16.4 Firestore
+Hesapla ilişkilendirilmesi gereken tercihler burada saklanabilir.
+
+Örnekler:
+- Kullanıcı profili.
+- Kullanıcı tercihleri.
+- Ebeveyn onay durumunun referansı.
+- Bildirim tercihleri.
+- Hesap ayarları.
+Kullanıcıya ait veriler güvenlik kurallarıyla korunmalıdır.
+16.5 Backend
+Aşağıdaki işlemlerde Dart backend yetkili olmalıdır:
+- Hesap silme.
+- Premium doğrulama.
+- Satın alma geçmişi.
+- Ebeveyn kontrolü.
+- Kritik gizlilik işlemleri.
+- Veri senkronizasyonu.
+- Kullanıcı yetkilendirmesi.
+17. CLEAN ARCHITECTURE RULES
+Settings Page Presentation katmanında bulunmalıdır.
+
+Ayarlar ekranı doğrudan:
+- Firebase.
+- Firestore.
+- Drift.
+- Dio.
+- Google Sign-In.
+- In-App Purchase.
+servislerine erişmemelidir.
+
+İşlemler Repository ve UseCase üzerinden yürütülmelidir.
+
+Örnek akış:
+
+Kullanıcı tema tercihini değiştirir.
+
+Settings UI → Settings Controller → Update Theme UseCase → Settings Repository → Local Storage
+
+Hesap bilgisi güncellenirse:
+
+Settings UI → Controller → Update Profile UseCase → Repository → Dart Backend → Firestore
+
+Veri akışı net bir sorumluluk ayrımına sahip olmalıdır.
+18. ROUTING & NAVIGATION
+GoRouter ana navigasyon altyapısı olarak kullanılmalıdır.
+
+Ayarlar ana ekranı içerisinden aşağıdaki alt ekranlar açılabilmelidir:
+- AccountSettingsPage
+- GameSettingsPage
+- SoundSettingsPage
+- NotificationSettingsPage
+- AppearanceSettingsPage
+- PrivacySettingsPage
+- ParentalControlPage
+- PremiumSettingsPage
+- PurchaseHistoryPage
+- SyncSettingsPage
+- HelpCenterPage
+- AboutPage
+- DeleteAccountPage
+Alt sayfadan geri dönüldüğünde ana sayfanın scroll konumu ve state bilgileri korunmalıdır.
+
+Her alt ekran bağımsız loading, error ve success state'lerini desteklemelidir.
+19. KULLANILACAK PAKETLER — SEÇİLMİŞ SETTINGS BAĞIMLILIKLARI
+Aşağıdaki tablo Settings modülü için esas alınır; tüm oyun paketleri bu modüle import edilmez.
+Grup	Paketler	Settings sorumluluğu
+State/DI	flutter_riverpod, riverpod_annotation, riverpod_generator	Ayrı settings controller/provider'ları
+Navigation	go_router	Alt sayfalar ve guard'lar
+Local	shared_preferences, drift, flutter_secure_storage	Tercihler, outbox, sırlar
+Cloud/Auth	firebase_core, firebase_auth, cloud_firestore, google_sign_in	Profil ve senkronizasyon
+Analytics (koşullu)	firebase_analytics	Çocuklara uygunluk ve rıza kontrolü sonrası sınırlı olaylar
+Backend	dio, retrofit, json_serializable	Güvenilir Dart backend API'leri
+UI	flutter_svg, google_fonts, gap, auto_size_text, flutter_screenutil, responsive_framework	Oyun temalı responsive bileşenler
+Motion	flutter_animate, rive (gerekiyorsa)	Hafif UI animasyonları; reduced-motion desteği
+Sound/haptic	flutter_soloud (oyun genelinde seçildiyse), vibration	Ses kanalları ve titreşim tercihleri
+Notifications	awesome_notifications, timezone, firebase_messaging (push varsa)	İzin ve bildirim ayarları
+Purchases	in_app_purchase, url_launcher	Mağaza aboneliği ve dış bağlantılar
+Observability	logger/`talker_flutter`, sentry_flutter	Güvenli tanılama
+Testing	flutter_test, mocktail, integration_test, fake_async	Unit/widget/integration ve zaman testleri
+Lint	flutter_lints veya very_good_analysis	Tek, tutarlı analiz kural seti
+
+
+Development dependencies: build_runner, riverpod_generator, retrofit_generator, json_serializable, drift_dev; sürüm uyumuna göre eklenir. riverpod_annotation ve retrofit runtime tarafındadır. flutter_test ve integration_test Flutter SDK üzerinden eklenir.
+
+Alternatifler (aynı sorumluluk için birini seç): flutter_bloc/`bloc`, provider, signals; auto_route/`beamer`; get_it/`injectable`; mockito; golden_toolkit/`alchemist`; just_audio/`flame_audio`/`flutter_soloud`; shadcn_ui/`forui`/`flutter_platform_widgets`.
+
+Diğer modüllere ayrılanlar: flame, flame_rive, flame_audio, vector_math, crossword_puzzle, math_expressions, flutter_math_fork, flutter_tilt, lottie, confetti, animations, flutter_staggered_animations, simple_animations, carousel_slider, cached_network_image, google_mobile_ads, syncfusion_flutter_charts, flutter_staggered_grid_view, flutter_slidable, flutter_portal, modal_bottom_sheet, flutter_speed_dial, animated_custom_dropdown, dropdown_search, flutter_multi_select_items, flutter_colorpicker, flutter_rating_bar, badges, percent_indicator, skeletonizer, shimmer, easy_debounce, introduction_screen, showcaseview, tutorial_coach_mark, flutter_zoom_drawer, draggable_home, smooth_page_indicator, flutter_sticky_header, intl_phone_field, pay, webview_flutter, flutter_inappwebview, geolocator, geocoding, google_maps_flutter, nfc_manager, permission_handler, wakelock_plus, uuid, connectivity_plus, path, crypto, jwt_decoder, flutter_hooks, dynamic_color, font_awesome_flutter.
+
+Backend kapsamı: redis, shelf_cors_headers, jsonwebtoken istemci paketleri değildir. Backend'in Dart framework'ü ve paketleri ayrı pubspec.yaml altında tutulmalıdır.
+20. ERROR HANDLING
+Aşağıdaki hata durumları ele alınmalıdır:
+- Kullanıcı profili yüklenemedi.
+- Ayarlar kaydedilemedi.
+- Tema değişikliği uygulanamadı.
+- Dil paketi yüklenemedi.
+- Bildirim izni reddedildi.
+- Firebase bağlantı hatası.
+- Firestore senkronizasyon hatası.
+- Premium durumu doğrulanamadı.
+- Satın alma geçmişi getirilemedi.
+- Hesap silme talebi oluşturulamadı.
+- Oturum kapatma başarısız oldu.
+Hata durumlarında:
+- Kullanıcıya anlaşılır mesaj gösterilmeli.
+- Gerekli işlemlerde tekrar deneme sunulmalı.
+- Kullanıcının mevcut ayarları kaybolmamalı.
+- Yerel veriler gereksiz yere silinmemeli.
+- Teknik hata ayrıntıları log sistemine gönderilmelidir.
+21. PERFORMANCE REQUIREMENTS
+- Ayarlar ilk açılışta bütün alt sayfaları yüklememelidir.
+- Ayarlar kategorileri lazy initialization desteklemelidir.
+- Gereksiz Firestore istekleri yapılmamalıdır.
+- Değiştirilen ayarlar kontrollü biçimde kaydedilmelidir.
+- Hızlı toggle değişikliklerinde race condition engellenmelidir.
+- UI değişiklikleri anında yansıtılmalıdır.
+- Ağ üzerinden kaydedilen ayarlarda hata durumunda local state korunmalıdır.
+- Uzun listelerde gereksiz widget oluşturulmamalıdır.
+- Alt sayfalar açılırken mevcut sayfanın state'i korunmalıdır.
+22. TEST REQUIREMENTS
+Unit Tests
+- Ayarların yüklenmesi.
+- Ayarların güncellenmesi.
+- Local storage işlemleri.
+- Firestore senkronizasyonu.
+- Tema değişimi.
+- Dil değişimi.
+- Bildirim tercihleri.
+- Ses tercihleri.
+- Premium state.
+- Çıkış işlemi.
+- Hesap silme akışı.
+Widget Tests
+- Settings Page görünümü.
+- Kategori grupları.
+- Toggle kontrolleri.
+- Alt sayfa yönlendirmeleri.
+- Loading state.
+- Error state.
+- Theme değişikliği.
+- Responsive görünüm.
+- Dark Mode.
+- Light Mode.
+Integration Tests
+- Kullanıcı ayar değişikliği.
+- Ayarların uygulama yeniden başlatıldığında korunması.
+- Çevrimdışı ayar değişikliği.
+- Bağlantı geldiğinde senkronizasyon.
+- Premium durumunun görüntülenmesi.
+- Bildirim izni.
+- Çıkış yapma.
+- Hesap silme talebi.
+- Ebeveyn kontrolü.
+23. ACCEPTANCE CRITERIA
+UI
+- [ ] Ana ayarlar ekranı tamamlandı.
+- [ ] Profil özeti tamamlandı.
+- [ ] Kategoriler oluşturuldu.
+- [ ] Alt sayfalar oluşturuldu.
+- [ ] Responsive tasarım tamamlandı.
+- [ ] Light/Dark Theme çalışıyor.
+Account
+- [ ] Profil bilgileri görüntüleniyor.
+- [ ] Profil düzenleme çalışıyor.
+- [ ] Google hesabı bağlantısı görüntüleniyor.
+- [ ] Çıkış işlemi çalışıyor.
+- [ ] Hesap silme talebi çalışıyor.
+Game Preferences
+- [ ] Kullanıcı zorluk seçemiyor; sistem yaş grubu ve ilerlemeye göre belirliyor.
+- [ ] Oyun içi ipuçları yönetiliyor.
+- [ ] Otomatik geçiş yönetiliyor.
+- [ ] Eğitim tercihleri yönetiliyor.
+Sound & Appearance
+- [ ] Master Sound çalışıyor.
+- [ ] Müzik ve efektler ayrı yönetiliyor.
+- [ ] Haptic ayarı çalışıyor.
+- [ ] Reduced Motion çalışıyor.
+- [ ] Dil seçimi çalışıyor.
+- [ ] Tema seçimi çalışıyor.
+Notifications
+- [ ] Bildirim tercihleri yönetiliyor.
+- [ ] Bildirim izinleri kontrol ediliyor.
+- [ ] Bildirim saati/günü/sıklığı kullanıcı tarafından değiştirilemiyor.
+- [ ] Sunucu push bildirimleri destekleniyor.
+Privacy & Parental Control
+- [ ] Gizlilik bilgileri görüntüleniyor.
+- [ ] Reklam gizliliği tercihleri yönetiliyor.
+- [ ] Ebeveyn kapısı çalışıyor.
+- [ ] Satın alma koruması bulunuyor.
+- [ ] Hesap silme süreci güvenli.
+Data & Premium
+- [ ] Son senkronizasyon zamanı gösteriliyor.
+- [ ] Manuel senkronizasyon çalışıyor.
+- [ ] Cache temizleme çalışıyor.
+- [ ] Premium durumu görüntüleniyor.
+- [ ] Satın alma geçmişi görüntüleniyor.
+- [ ] Abonelik yönetimine yönlendirme çalışıyor.
+24. FINAL DEVELOPMENT RULES
+1. Settings Page tek bir devasa widget olarak yazılmamalıdır.
+   1a. Zorluk ve bildirim gönderim zamanları kullanıcı tarafından değiştirilemez; sadece sistem tarafından yönetilir.
+2. Her ayar kategorisi bağımsız sorumluluğa sahip olmalıdır.
+3. Riverpod ana state management altyapısı olmalıdır.
+4. Backend işlemleri doğrudan UI içerisinden yapılmamalıdır.
+5. Basit cihaz tercihleri SharedPreferences üzerinde tutulabilir.
+6. Çevrimdışı çalışması gereken ayarlar Drift üzerinde saklanmalıdır.
+7. Kullanıcı hesabına bağlı tercihler Firestore ile senkronize edilmelidir.
+8. Güvenli oturum verileri Flutter Secure Storage içerisinde saklanmalıdır.
+9. Kritik hesap işlemleri backend üzerinden doğrulanmalıdır.
+10. Çocuk kullanıcılar için ebeveyn kontrolü uygulanmalıdır.
+11. Hesap silme işlemi gerçek backend veri yaşam döngüsünü yönetmelidir.
+12. Tema ve dil değişikliği uygulamanın tamamına uygulanmalıdır.
+13. Ayar değişiklikleri anında UI üzerinde yansıtılmalıdır.
+14. Ağ hatalarında yerel ayarlar kaybolmamalıdır.
+15. Test edilebilir, genişletilebilir ve modüler bir yapı kurulmalıdır.
+SONUÇ: Settings Page, kullanıcı hesabını, oyun deneyimini, bildirimleri, gizliliği, ebeveyn kontrollerini, satın almaları ve veri yönetimini tek merkezden kontrol eden modüler bir uygulama yönetim ekranı olarak geliştirilmelidir.
+25. PAKET KULLANIM REHBERİ — UYGULAMA SINIRLARI VE ENTEGRASYON
+Bu bölüm tüm projede düşünülen paketlerin görevlerini açıklar. Liste, tamamının kurulması gerektiği anlamına gelmez. Sadece seçilen uygulama mimarisinde kullanılan paketler ilgili pubspec.yaml içine eklenir. Sürüm uyumu, lisans ve platform desteği kurulmadan önce kontrol edilir.
+25.1 Durum yönetimi, DI ve navigasyon
+Paket	Nasıl kullanılmalı?	Karar
+flutter_riverpod	ProviderScope, feature bazlı Notifier/`AsyncNotifier`, repository provider'ları; UI yalnızca state izler	Ana tercih
+riverpod_annotation, riverpod_generator	@riverpod ile provider üretimi; generator dev_dependencies içinde	Kullan
+flutter_bloc, bloc, provider, signals	Riverpod'a alternatif state yönetimleri; aynı feature'da paralel mimari kurma	Varsayılan olarak kurma
+get_it, injectable	Service locator ve kayıt üretimi; Riverpod DI yeterliyse ekleme	Opsiyonel
+flutter_hooks	Karmaşık widget yaşam döngüsü; Riverpod ile gerekiyorsa hooks_riverpod uyumunu değerlendir	Opsiyonel
+go_router	Auth guard, nested route, deep link, sayfa geçişleri	Ana tercih
+auto_route, beamer, flutter_navigation	Alternatif navigasyon çözümleri; paket adını ve bakım durumunu doğrula	Kurma
+
+
+25.2 Veri, ağ, güvenlik ve Firebase
+Paket	Nasıl kullanılmalı?
+uuid	Offline işlem ve idempotency kimliği; güvenilir sunucu kimliği yerine kullanma
+connectivity_plus	Ağ türü değişimini izle; gerçek internet/servis erişimini API health-check ile doğrula
+dio	Timeout, cancellation, interceptor, auth ve hata dönüşümü olan ortak HTTP client
+retrofit	Dio üzerinden tipli REST istemcisi; retrofit_generator ve build_runner ile kod üret
+pretty_dio_logger	Yalnızca debug; token, adres, ödeme ve çocuk verilerini maskele
+path	Yerel dosya yolu işlemleri; platform dizinleri için gerekirse path_provider ekle
+shared_preferences	Tema, ses, onboarding gibi hassas olmayan küçük tercihler
+drift	Offline soru bankası, senkronizasyon outbox ve ilişkisel yerel kayıtlar; drift_dev ile üretim
+flutter_secure_storage	Gerekiyorsa gizli token/anahtar; Firebase oturum yönetimini kopyalama
+json_serializable	DTO serileştirme; json_annotation ve build_runner ile birlikte
+jwt_decoder	JWT son kullanma zamanını yalnızca istemci kolaylığı için oku; yetki doğrulamasını backend yapar
+crypto	Hash/HMAC gibi işlemler; gizli sunucu anahtarını uygulamaya gömme
+firebase_core	Uygulama başlangıcında Firebase init
+firebase_auth, google_sign_in	Firebase kimlik doğrulama ve Google oturum açma; çocuk hesabı kurallarını uygula
+cloud_firestore	Hesapla ilişkili veriler ve senkronizasyon; güvenlik kuralları ve backend otoritesi zorunlu
+firebase_analytics	Yaşa uygunluk, rıza ve veri minimizasyonu doğrulandıktan sonra sınırlı olaylar
+firebase_messaging	Sunucu push bildirimleri; kullanıcı saat/gün seçmez
+
+
+25.3 UI, responsive tasarım ve bileşenler
+Paket	Nasıl kullanılmalı?
+flutter_screenutil, responsive_framework	Tek responsive strateji seç; cihaz boyutunu körlemesine ölçekleme
+gap	Tasarım token'larına bağlı spacing
+flutter_svg	Statik vektör ikon/süs; SVG içindeki animasyonların kendiliğinden çalışmasını bekleme
+google_fonts	Lisanslı tipografi, mümkünse paketlenmiş font ve tutarlı text theme
+font_awesome_flutter, lucide	Tek ana ikon ailesi seç; lucide paketinin gerçek pub.dev adını doğrula
+shadcn_ui, forui, flutter_platform_widgets	Bir temel UI sistemi seç; oyun temalı bileşenler için özel widget üret
+flex_color_ui, dynamic_color	İsteğe bağlı tema; oyunun sabit bordo/altın kimliğini bozma; paket adını doğrula
+auto_size_text	Dar alanlarda metin uyarlama; erişilebilirlik ölçeklemesini kapatma
+skeletonizer, shimmer	Yükleme durumlarında; aynı yerde gereksiz iki efekt kullanma
+flutter_slidable, flutter_staggered_grid_view	Ayar listesi aksiyonları ve oyuncak kataloğu grid düzeni
+easy_debounce	Kullanıcı adı araması ve gereksiz API çağrılarını azaltma
+flutter_portal, modal_bottom_sheet	Overlay, popup ve gelişmiş alt paneller
+flutter_speed_dial, animated_custom_dropdown, dropdown_search, flutter_multi_select_items	Gerçek ihtiyaç varsa seçmeli form kontrolleri; zorluk/saat seçimi için kullanma
+flutter_colorpicker, flutter_rating_bar, badges, percent_indicator	Özelleştirme, değerlendirme, bildirim rozeti ve ilerleme göstergeleri
+flutter_sticky_header, keyboard_actions, flutter_tilt	Uzun liste başlıkları, klavye davranışı ve hafif 3D tilt efekti
+gesture_detector	Flutter SDK'da GestureDetector widget'ı zaten vardır; bağımsız paket gerekmeyebilir
+
+
+25.4 Animasyon, oyun sahnesi ve ses
+Paket	Nasıl kullanılmalı?
+flame	Ejderhanın yumurta çevresinde path-following hareketi, sprite, çarpışma ve oyun döngüsü
+rive	Ayrı rig'lenmiş karakter/arayüz katmanları, state machine, idle/pressed animasyonları
+flame_rive	Flame ve Rive arasında entegrasyon gerekiyorsa sürüm uyumunu doğrula
+vector_math	Vektör, dönüşüm ve rota matematiği
+flutter_animate	Widget girişleri, buton basma, opacity ve scale
+lottie	Hazır dekoratif JSON animasyonlar; etkileşimli karakter rig'i yerine kullanma
+animations, flutter_staggered_animations, simple_animations	Alternatif geçiş/stagger sistemleri; gereksiz yere üst üste kurma
+confetti	Ödül/başarı anlarında kısa süreli partikül efekti
+smooth_page_indicator, carousel_slider	Onboarding sayfalama ve katalog carousel
+flutter_soloud	Oyun müziği ve düşük gecikmeli SFX; ses yöneticisini merkezi tut
+flame_audio, just_audio	Alternatif ses katmanları; tek ses altyapısı seç, gerçek ihtiyaç yoksa çoğaltma
+cached_network_image	Uzaktan gelen oyuncak görsellerinde cache; paketlenmiş ana oyun asset'leri için Image.asset
+
+
+Ejderha örneği: Blender'da farklı açılardan üretilen animasyon kareleri/sprite sheet → Flame SpriteAnimationComponent → eğrisel rota ve yumurta ön/arka katman sırası. Rive yalnızca uygun 2D rig ve UI durumları için kullanılır. Tek PNG'den gerçek 360° hareket beklenmez.
+25.5 Bulmaca, onboarding, reklam ve ödeme
+Paket	Nasıl kullanılmalı?
+crossword_puzzle	Harf kutulu soru arayüzü; yaşa uygun giriş ve erişilebilirlik kontrolü
+math_expressions	Matematik ifadesi çözümleme; soru doğruluğu domain kurallarında kontrol edilir
+flutter_math_fork	Matematik formüllerini görsel olarak gösterme
+introduction_screen, showcaseview, tutorial_coach_mark	İlk giriş ve rehberlik için birincil onboarding yöntemi seç
+flutter_zoom_drawer, draggable_home	Alternatif menü yapıları; ana menünün özel sahne tasarımını değiştirme
+google_mobile_ads	Yaşa uygun reklam isteği, reklam lifecycle ve ödüllü reklam doğrulaması; çocuk politikalarına uy
+in_app_purchase	Elmas ve premium gibi dijital ürünlerde mağaza satın alımı; sunucu doğrulaması
+pay	Desteklenen ödeme senaryolarında platform ödeme arayüzü; mağaza içi dijital ürün politikasını aşmak için kullanma
+webview_flutter, flutter_inappwebview	Fiziksel ürün ödeme sağlayıcısı destekliyorsa güvenli hosted checkout; kart verisini uygulamada toplama
+url_launcher	Harici ödeme/yasal bağlantılar ve mağaza abonelik yönetimi
+intl_phone_field, validators	Fiziksel sipariş formunda telefon ve alan doğrulaması; paket isimlerini doğrula
+flutter_native_splash	Yerel splash ekranı; ana menü sahne animasyonundan ayrı
+
+
+25.6 Bildirim, cihaz ve arka plan görevleri
+Paket	Nasıl kullanılmalı?
+awesome_notifications, timezone	Sistem tarafından belirlenen zamanlarda yerel bildirim ve timezone yönetimi
+background_fetch, android_alarm_manager_plus	Yalnızca gerekirse OS kısıtlarına uygun arka plan işleri; kesin zaman garantisi yok
+permission_handler	Gerektiğinde izin isteme; gereksiz izin isteme
+vibration	Kısa dokunsal geri bildirim; reduced motion ve erişilebilirlik ayarlarına saygı
+wakelock_plus	Aktif oyun sırasında ekranın kapanmasını geçici engelle; menüde sürekli açık tutma
+geolocator, geocoding, google_maps_flutter	Fiziksel oyuncak teslimatında kullanıcı açıkça isterse adres/harita; varsayılan olarak konum izleme yok
+nfc_manager	Bu oyun akışında gerekçesi yoksa kurma ve NFC izni isteme
+
+
+25.7 İstatistik, gözlemlenebilirlik ve test
+Paket	Nasıl kullanılmalı?
+syncfusion_flutter_charts	İstatistik ekranında grafikler; lisans koşullarını kontrol et
+charts_flutter	Alternatif grafik paketi; bakım durumu uygun değilse seçme
+logger, talker_flutter	Development logları ve izleme; gizli veri maskeleme
+sentry_flutter	Üretim hata izleme; çocuk verisi ve rıza gereksinimleriyle sınırla
+flutter_test, test	Widget ve Dart unit testleri
+mocktail, mockito	Mock alternatifleri; birini seç; Mockito üretim altyapısı gerektirebilir
+bloc_test	Sadece BLoC seçilirse; Riverpod ana mimaride gerekli değil
+integration_test, patrol	Uçtan uca Flutter ve gerektiğinde native UI testleri
+golden_toolkit, alchemist	Görsel regresyon testleri; birini seç
+flutter_lints, very_good_analysis	Tek lint standardı seç
+fake_async	Zamanlama, debounce ve bildirim politikası unit testleri
+FVM, Fastlane	Flutter SDK sürüm sabitleme ve CI/CD sürüm otomasyonu; pub paketi değil
+
+
+25.8 Backend-only bağımlılıklar
+redis, shelf_cors_headers, jsonwebtoken ve benzeri sunucu paketleri Flutter mobil pubspec.yaml dosyasına eklenmez. Dart backend'in ayrı proje/bağımlılık ağacında değerlendirilir. Backend, Firebase ID token doğrulaması, ekonomi otoritesi, sipariş ve ödeme doğrulaması, ebeveyn izinleri, zorluk ilerlemesi ve bildirim politikası için sorumludur. jsonwebtoken adının Dart ekosistemindeki gerçek karşılığı ayrıca doğrulanmalıdır.
+25.9 Kurulum sırası ve kalite kapıları
+1. Flutter SDK/FVM, flutter_lints veya very_good_analysis, go_router, Riverpod.
+2. Firebase Core/Auth/Firestore, Drift, SharedPreferences, Secure Storage.
+3. Dio/Retrofit/JSON üretimi; backend sözleşmeleri ve Firestore güvenlik kuralları.
+4. Oyun asset'leri, Flame, Rive, flutter_animate, seçilmiş tek ses motoru.
+5. Reklam ve ödeme servisleri; çocuk güvenliği ve mağaza politikaları doğrulaması.
+6. Bildirim izinleri, sistem politikası, gerekiyorsa FCM ve yerel zamanlama.
+7. Unit, widget, golden, integration testleri; Sentry ve sürüm otomasyonu.
+Kod üretimi: dart run build_runner build --delete-conflicting-outputs komutu Riverpod/Retrofit/JSON/Drift generator'ları kurulduktan sonra çalıştırılır. Her generator'ın uyumlu sürümü kilitlenmelidir.
+
+Zorunlu testler: Kullanıcı zorluk değiştirememeli; bildirim saatini/gününü değiştirememeli; API ve Firestore kuralları bu alanların istemci tarafından yazılmasını reddetmeli; çevrimdışı oyun ilerlemesi senkronizasyonda doğrulanm

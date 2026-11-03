@@ -1,0 +1,1102 @@
+# ORDER SUMMARY — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Order Summary Page, oyuncunun kazandığı veya satın aldığı fiziksel oyuncağa ait sipariş bilgilerini görüntüleyebileceği merkezi sipariş detay ekranıdır.
+
+Bu sayfa Order Form sonrasında açılır ve oluşturulan siparişin bütün detaylarını gösterir.
+
+Sistem iki sipariş türünü desteklemelidir:
+
+1. Reward Order: Yumurta ilerlemesiyle kazanılmış ücretsiz oyuncak.
+2. Paid Order: Ücret karşılığında satın alınmış oyuncak.
+
+Her iki sipariş türü aynı Order Summary component altyapısını kullanmalıdır.
+
+Temel sorumluluklar:
+
+- Sipariş edilen oyuncağı göstermek.
+- Alıcı bilgilerini göstermek.
+- Teslimat adresini göstermek.
+- Harita üzerinde teslimat konumunu göstermek.
+- Ödeme bilgilerini göstermek.
+- Sipariş durumunu takip etmek.
+- Kargo bilgilerini göstermek.
+- Sipariş geçmişini korumak.
+- Sipariş değişikliklerini kullanıcıya bildirmek.
+- Sipariş ve teslimat verilerini güvenli şekilde saklamak.
+
+Sipariş oluşturulduktan sonra bu ekranın verileri backend üzerinden yüklenmelidir.
+
+---
+
+# 2. GENERAL UI DESIGN
+
+## 2.1 Sayfa Yerleşimi
+
+Sipariş özeti dikey kaydırılabilir bir ekran olarak tasarlanmalıdır.
+
+Sayfa aşağıdaki bölümlerden oluşmalıdır:
+
+1. Sipariş durum alanı.
+2. Sipariş numarası.
+3. Satın alınan/kazanılan oyuncak bilgisi.
+4. Alıcı bilgileri.
+5. Teslimat adresi.
+6. Harita konumu.
+7. Ödeme özeti.
+8. Sipariş ve kargo takip geçmişi.
+9. Yardım ve destek alanı.
+
+Üst bölüm:
+- Geri butonu.
+- Sipariş Özeti başlığı.
+- Sipariş durumu göstergesi.
+
+Orta bölüm:
+- Ürün görseli.
+- Ürün bilgileri.
+- Alıcı bilgileri.
+- Adres bilgileri.
+- Harita.
+
+Alt bölüm:
+- Ödeme özeti.
+- Kargo durumu.
+- Destek ve sipariş detayları.
+
+Tasarım önceki Toy, Order Form ve Payment sayfalarıyla aynı Design System içerisinde bulunmalıdır.
+
+---
+
+# 3. ORDER STATUS CARD
+
+Sayfanın üst bölümünde sipariş durumunu gösteren özel bir alan bulunmalıdır.
+
+## 3.1 Status Types
+
+Aşağıdaki durumlar desteklenmelidir:
+
+- awaiting_payment
+- payment_pending
+- payment_confirmed
+- order_confirmed
+- preparing
+- ready_to_ship
+- shipped
+- out_for_delivery
+- delivered
+- cancellation_requested
+- cancelled
+- refund_pending
+- refunded
+- delivery_failed
+- action_required
+
+Durumlar backend tarafından yönetilmelidir.
+
+Flutter istemcisi sipariş durumunu doğrudan değiştirememelidir.
+
+## 3.2 Status Messages
+
+Awaiting Payment:
+
+"Ödeme işlemin tamamlanmayı bekliyor."
+
+Payment Pending:
+
+"Ödemen kontrol ediliyor. İşlem sonucunu bekliyoruz."
+
+Payment Confirmed:
+
+"Ödemen doğrulandı. Siparişin hazırlanıyor."
+
+Order Confirmed:
+
+"Siparişin başarıyla oluşturuldu."
+
+Preparing:
+
+"Oyuncağın özenle hazırlanıyor."
+
+Ready To Ship:
+
+"Siparişin kargoya verilmek üzere hazır."
+
+Shipped:
+
+"Siparişin kargoya verildi."
+
+Out For Delivery:
+
+"Paketin teslimat için yola çıktı."
+
+Delivered:
+
+"Harika! Oyuncağın teslim edildi."
+
+Refund Pending:
+
+"İade işlemin devam ediyor."
+
+Cancelled:
+
+"Siparişin iptal edildi."
+
+Delivery Failed:
+
+"Teslimat sırasında bir sorun oluştu."
+
+Action Required:
+
+"Siparişin için bir işlem yapman gerekiyor."
+
+Durumlar Türkçe localization dosyalarından alınmalıdır.
+
+## 3.3 Status Indicator
+
+Her durum için:
+- Status icon.
+- Status title.
+- Status description.
+- Status timestamp.
+- Gerektiğinde action button.
+
+bulunmalıdır.
+
+Önemli sipariş durumlarında kullanıcıya bildirim gönderilebilmelidir.
+
+---
+
+# 4. ORDER INFORMATION
+
+Sipariş numarası ve temel sipariş bilgileri gösterilmelidir.
+
+Gösterilecek bilgiler:
+
+- Order ID.
+- Sipariş tarihi.
+- Sipariş türü.
+- Sipariş oluşturulma zamanı.
+- Son güncelleme zamanı.
+- Sipariş durumu.
+
+Örnek:
+
+Sipariş No: ORD-2026-00125
+
+Sipariş Tarihi: 30.10.2026
+
+Sipariş Türü: Ücretsiz Ödül
+
+Sipariş ID kullanıcı tarafından kolayca kopyalanabilmelidir.
+
+Sipariş numarası benzersiz olmalıdır.
+
+Tahmin edilebilir sıralı ID yerine güvenli ve benzersiz bir sipariş referansı kullanılmalıdır.
+
+---
+
+# 5. TOY PRODUCT INFORMATION
+
+## 5.1 Product Display
+
+Sipariş edilen oyuncak büyük ve net bir ürün görseliyle gösterilmelidir.
+
+Gösterilecek bilgiler:
+
+- Oyuncak görseli.
+- Oyuncak adı.
+- Oyuncak kategorisi.
+- Ürün kodu.
+- Marka.
+- Adet.
+- Sipariş türü.
+
+Oyuncak görseli CachedNetworkImage üzerinden yüklenebilir.
+
+Görsel bulunamadığında uygun placeholder kullanılmalıdır.
+
+## 5.2 Reward Order Display
+
+Ücretsiz ödül siparişlerinde:
+
+- Ücretsiz kazanıldığı bilgisi.
+- İlgili 100 yumurtalık koleksiyon.
+- Kullanılan ödül hakkı.
+- Oyuncak adı.
+- Adet.
+
+gösterilmelidir.
+
+Ürün bedeli 0 TL olarak gösterilmelidir.
+
+Kargo ücreti varsa ayrıca belirtilmelidir.
+
+## 5.3 Paid Order Display
+
+Ücretli siparişlerde:
+
+- Ürün fiyatı.
+- Adet.
+- Ürün toplamı.
+- İndirim.
+- Kargo.
+- Vergiler dahil toplam.
+
+gösterilmelidir.
+
+Ürün adı ve fiyatı sipariş oluşturulduğu andaki snapshot kayıtlarından alınmalıdır.
+
+Katalogdaki güncel ürün fiyatının değişmesi eski sipariş özeti verisini değiştirmemelidir.
+
+---
+
+# 6. RECIPIENT INFORMATION
+
+Sipariş formunda alınan alıcı bilgileri bu bölümde gösterilmelidir.
+
+Gösterilecek alanlar:
+
+- Ad.
+- Soyad.
+- Telefon numarası.
+- E-posta adresi.
+
+Telefon numarası uluslararası formatta görüntülenmelidir.
+
+Örnek:
+
+Alıcı: Alperen Aykutlu
+
+Telefon: +90 5XX XXX XX XX
+
+E-posta: al***@gmail.com
+
+## 6.1 Privacy Display
+
+Kişisel veriler herkese açık biçimde görüntülenmemelidir.
+
+- Telefon numarası gerektiğinde maskelenmeli.
+- E-posta adresi maskelenmeli.
+- Adres yalnızca yetkili kullanıcıya gösterilmeli.
+- Başka kullanıcıların sipariş bilgileri hiçbir koşulda görüntülenmemelidir.
+
+Çocuk kullanıcıların hesaplarında alıcı ve iletişim bilgilerine erişim, ebeveyn/yasal temsilci politikalarına uygun yönetilmelidir.
+
+## 6.2 Recipient Editing
+
+Sipariş oluşturulduktan sonra alıcı bilgileri doğrudan değiştirilememelidir.
+
+Desteklenen sipariş durumlarında kullanıcı adres veya alıcı bilgisi değişikliği talebi oluşturabilmelidir.
+
+İşlem:
+1. Kullanıcı değişiklik talebi gönderir.
+2. Backend mevcut sipariş durumunu kontrol eder.
+3. Henüz kargoya verilmemiş siparişlerde uygunluk değerlendirilir.
+4. Değişiklik talebi işlenir.
+5. Yeni adres bilgisi sipariş snapshot'ına kaydedilir.
+6. Kullanıcıya sonuç bildirilir.
+
+Kargoya verilen siparişlerde doğrudan adres değişikliği yapılmamalıdır.
+
+---
+
+# 7. SHIPPING ADDRESS INFORMATION
+
+Bu bölümde Order Form sırasında girilen teslimat adresi gösterilmelidir.
+
+Adres aşağıdaki alanlardan oluşmalıdır:
+
+- Ülke.
+- İl.
+- İlçe.
+- Mahalle.
+- Cadde / Sokak.
+- Bina numarası.
+- Kat.
+- Daire numarası.
+- Posta kodu.
+- Adres tarifi.
+
+Örnek:
+
+Ülke: Türkiye
+
+İl: Kocaeli
+
+İlçe: İzmit
+
+Mahalle: Örnek Mahalle
+
+Sokak: Örnek Sokak
+
+Bina No: 12
+
+Daire: 4
+
+Posta Kodu: 41000
+
+Adres tarifi: Apartmanın giriş kapısı cadde tarafındadır.
+
+## 7.1 Address Card
+
+Adres bilgileri ayrı bir kart içerisinde gösterilmelidir.
+
+Özellikler:
+- Konum ikonu.
+- Teslimat başlığı.
+- Alıcı adı.
+- Adres.
+- Telefon.
+- Adresi kopyalama aksiyonu.
+- Haritada göster aksiyonu.
+
+## 7.2 Address Snapshot
+
+Siparişin oluşturulduğu sıradaki adres bilgileri ayrı snapshot olarak saklanmalıdır.
+
+Kullanıcının kayıtlı adresini daha sonra değiştirmesi eski siparişin teslimat adresini değiştirmemelidir.
+
+Bu nedenle:
+
+Shipping Address Entity ile Order Shipping Address Snapshot birbirinden ayrı yönetilmelidir.
+
+---
+
+# 8. MAP LOCATION — HARİTA ÜZERİNDE TESLİMAT KONUMU
+
+## 8.1 Genel Amaç
+
+Teslimat adresinin harita üzerindeki fiziksel konumu sipariş kaydıyla ilişkilendirilmelidir.
+
+Harita sadece görsel olarak gösterilmemelidir.
+
+Seçilen konumun enlem ve boylam bilgileri backend üzerinde saklanmalıdır.
+
+Böylece:
+- Kullanıcı sipariş detayında konumunu görebilir.
+- Teslimat adresi harita üzerinden kontrol edilebilir.
+- Sipariş destek ekibi konumu görüntüleyebilir.
+- Gerekli olduğunda kargo operasyonlarına teslimat noktası iletilebilir.
+
+## 8.2 Map Selection
+
+Order Form ekranında kullanıcı adresi girdikten sonra harita üzerinde teslimat noktasını belirleyebilmelidir.
+
+Harita özellikleri:
+
+- Google Maps.
+- Draggable marker.
+- Yakınlaştırma ve uzaklaştırma.
+- Harita üzerinde pin seçimi.
+- Adres arama.
+- Seçilen konumun koordinatlarını alma.
+- Reverse geocoding.
+- Seçilen adresin doğrulanması.
+
+Kullanıcı haritayı hareket ettirdiğinde marker konumu güncellenmelidir.
+
+Marker taşındığında:
+- Latitude güncellenmeli.
+- Longitude güncellenmeli.
+- Adres bilgisi yeniden değerlendirilmelidir.
+- Kullanıcıya seçilen konum gösterilmelidir.
+
+Kullanıcı haritadaki konumu doğrulamadan sipariş oluşturulmamalıdır.
+
+## 8.3 Map UI
+
+Harita alanında:
+
+- Google Maps.
+- Teslimat pini.
+- Seçilen adresin kısa gösterimi.
+- Konumu doğrula butonu.
+- Haritayı aç butonu.
+
+bulunmalıdır.
+
+Kullanıcı seçtiği noktayı açık şekilde görebilmelidir.
+
+## 8.4 Current Location
+
+Kullanıcı isterse mevcut konumunu haritada başlangıç noktası olarak kullanabilmelidir.
+
+Ancak:
+- Konum izni önceden zorla istenmemeli.
+- Kullanıcı açıkça mevcut konumunu kullanmayı seçmeli.
+- Yalnızca uygulama foreground durumundayken konum alınmalı.
+- Arka planda sürekli GPS izleme yapılmamalı.
+- Mevcut konum erişilemezse adres araması ve manuel pin seçimi devam etmelidir.
+
+Konum izni verilmesi sipariş oluşturmanın zorunlu koşulu haline getirilmemelidir.
+
+Harita üzerinde manuel adres arama ve pin bırakma alternatifleri bulunmalıdır.
+
+## 8.5 Map Coordinate Validation
+
+Backend'e gönderilmeden önce:
+
+- Latitude geçerli aralıkta olmalı.
+- Longitude geçerli aralıkta olmalı.
+- Koordinatlar boş olmamalı.
+- Seçilen ülkeyle konumun uyumu kontrol edilmeli.
+- Reverse geocoding sonucu değerlendirilmelidir.
+
+Koordinatlar:
+- Latitude: -90 ile +90.
+- Longitude: -180 ile +180.
+
+arasında olmalıdır.
+
+Harita konumu ile metin adresi arasında ciddi uyumsuzluk varsa kullanıcı yeniden kontrol etmeye yönlendirilmelidir.
+
+## 8.6 Stored Map Data
+
+Siparişle birlikte aşağıdaki bilgiler saklanmalıdır:
+
+- latitude
+- longitude
+- formattedAddress
+- placeId
+- countryCode
+- city
+- district
+- neighborhood
+- mapProvider
+- locationSelectionMethod
+- selectedAt
+- verifiedAt
+
+Konum seçimi yöntemi:
+
+- manual_pin
+- address_search
+- current_location
+
+olarak tanımlanmalıdır.
+
+## 8.7 Map Display in Order Summary
+
+Sipariş oluşturulduktan sonra aynı koordinatlar Order Summary içerisinde gösterilmelidir.
+
+Harita:
+- Seçilen teslimat koordinatına odaklanmalı.
+- Tek marker göstermeli.
+- Uygun zoom seviyesinde açılmalı.
+- Sipariş adresiyle ilişkilendirilmeli.
+- Haritanın üzerinde gereksiz navigasyon kontrolleri bulunmamalıdır.
+
+Kullanıcı haritaya dokunduğunda büyük harita görünümü açılabilir.
+
+Harita üzerinde navigasyon yönlendirmesi yapılması zorunlu değildir.
+
+## 8.8 Map Fallback
+
+Google Maps servisi erişilemez olduğunda:
+
+- Kaydedilmiş koordinatlar korunmalı.
+- Adres metin olarak gösterilmeli.
+- Kullanıcı harita yükleme hatası hakkında bilgilendirilmeli.
+- Harita daha sonra tekrar yüklenebilmelidir.
+
+Harita gösterilememesi sipariş kaydının kaybolmasına neden olmamalıdır.
+
+## 8.9 Privacy & Location Protection
+
+Harita koordinatları kişisel veriyle ilişkilendirilebildiği için korunmalıdır.
+
+- Koordinatlar yalnızca sipariş ve teslimat amacıyla işlenmelidir.
+- Analitik event'lerine tam koordinat eklenmemelidir.
+- Uygulama loglarında açık adres ve koordinat gösterilmemelidir.
+- Firestore Security Rules uygulanmalıdır.
+- Backend erişim kontrolleri bulunmalıdır.
+- Konum verileri gereksiz üçüncü taraflarla paylaşılmamalıdır.
+- Saklama süresi sipariş ve hukuki gerekliliklerle uyumlu olmalıdır.
+
+Harita sağlayıcısına gönderilen veriler de veri aktarımı ve gizlilik envanterinde değerlendirilmelidir.
+
+---
+
+# 9. PAYMENT SUMMARY
+
+Ödeme bilgileri ayrı bir bölümde gösterilmelidir.
+
+## 9.1 Paid Order
+
+Gösterilecek bilgiler:
+
+- Ödeme sağlayıcısı.
+- Payment ID.
+- Ödeme tarihi.
+- Ödenen tutar.
+- Para birimi.
+- Ödeme durumu.
+- İşlem referansı.
+
+Kart bilgileri hiçbir zaman tam olarak gösterilmemelidir.
+
+Kart numarasının tamamı, CVV ve kart güvenlik verileri sipariş özetinde bulunmamalıdır.
+
+Ödeme sağlayıcısı son dört kart hanesini güvenli biçimde sunuyorsa yalnızca maskelenmiş bilgi gösterilebilir.
+
+Örnek:
+
+Ödeme Yöntemi: PayTR
+
+İşlem Referansı: PAY-XXXXX
+
+Tutar: 290,00 TL
+
+Durum: Ödeme Onaylandı.
+
+## 9.2 Reward Order
+
+Ücretsiz oyuncak siparişinde:
+
+- Sipariş türü.
+- Kullanılan ücretsiz ödül hakkı.
+- Ürün bedeli.
+- Kargo bedeli.
+- Ödenen tutar.
+
+gösterilmelidir.
+
+Ürün bedeli 0 TL olarak gösterilmelidir.
+
+Kargo için ödeme yapıldıysa ilgili işlem bilgileri ayrıca gösterilmelidir.
+
+---
+
+# 10. ORDER TRACKING TIMELINE
+
+Siparişin bütün aşamaları kronolojik bir timeline üzerinde gösterilmelidir.
+
+Örnek:
+
+1. Sipariş oluşturuldu.
+2. Ödeme doğrulandı.
+3. Sipariş hazırlanmaya başladı.
+4. Kargoya hazırlandı.
+5. Kargoya verildi.
+6. Dağıtıma çıktı.
+7. Teslim edildi.
+
+Her aşamada:
+
+- Durum.
+- Tarih.
+- Saat.
+- Açıklama.
+
+bulunmalıdır.
+
+Henüz gerçekleşmemiş adımlar pasif görünmelidir.
+
+Gerçekleşen adımlar tamamlandı görünümünde olmalıdır.
+
+## 10.1 Tracking Data
+
+Backend üzerinden aşağıdaki bilgiler alınmalıdır:
+
+- trackingNumber
+- carrierName
+- shipmentCreatedAt
+- shippedAt
+- estimatedDeliveryAt
+- deliveredAt
+- shipmentStatus
+- trackingUrl
+
+Kargo şirketi entegrasyonu bulunmuyorsa otomatik kargo durumu üretilmemelidir.
+
+## 10.2 Tracking Notifications
+
+Sipariş durumu değiştiğinde uygun bildirimler gönderilebilir.
+
+Örnekler:
+
+- Siparişin onaylandı.
+- Oyuncağın hazırlanıyor.
+- Siparişin kargoya verildi.
+- Oyuncağın dağıtıma çıktı.
+- Oyuncağın teslim edildi.
+
+Bildirimler gerçek backend event'lerine bağlı olmalıdır.
+
+---
+
+# 11. ORDER ACTIONS
+
+Kullanıcının sipariş duruma göre gerçekleştirebileceği işlemler bulunmalıdır.
+
+## Desteklenen aksiyonlar
+
+- Sipariş numarasını kopyala.
+- Teslimat adresini görüntüle.
+- Haritada konumu görüntüle.
+- Sipariş detayını görüntüle.
+- Destek talebi oluştur.
+- Sipariş iptal talebi oluştur.
+- İade talebi oluştur.
+- Sipariş faturası veya ilgili belgeyi görüntüle.
+
+İşlemler sipariş durumuna göre açılmalı veya kapatılmalıdır.
+
+Örneğin:
+- Kargoya verilmemiş uygun siparişlerde iptal talebi.
+- Teslim edilmiş siparişlerde uygun şartlarda iade talebi.
+- Ödeme bekleyen siparişlerde ödeme durumunu kontrol etme.
+
+İade ve iptal hakları sipariş türü ve yürürlükteki yasal kurallara göre değerlendirilmelidir.
+
+---
+
+# 12. ORDER HISTORY INTEGRATION
+
+Order Summary ekranı yalnızca sipariş oluşturulduktan sonra değil, geçmiş siparişler üzerinden de açılabilmelidir.
+
+Profile veya My Orders ekranında bütün siparişler listelenmelidir.
+
+Her sipariş kartında:
+
+- Oyuncak görseli.
+- Sipariş numarası.
+- Sipariş tarihi.
+- Sipariş türü.
+- Sipariş durumu.
+- Toplam tutar.
+
+gösterilmelidir.
+
+Kullanıcı sipariş kartına dokunduğunda ilgili Order Summary Page açılmalıdır.
+
+Her siparişin kendi adres ve koordinat snapshot'ı bulunmalıdır.
+
+Kullanıcının yeni bir adres eklemesi geçmiş siparişleri değiştirmemelidir.
+
+---
+
+# 13. DATA MODEL
+
+## 13.1 Order Summary
+
+- orderId
+- userId
+- orderType
+- orderStatus
+- paymentStatus
+- fulfillmentStatus
+- createdAt
+- updatedAt
+- completedAt
+
+## 13.2 Product Snapshot
+
+- toyId
+- toyName
+- productCode
+- categoryName
+- imageUrl
+- quantity
+- unitPrice
+- totalPrice
+- currency
+
+## 13.3 Recipient Snapshot
+
+- recipientName
+- email
+- phone
+- countryCode
+
+## 13.4 Shipping Address Snapshot
+
+- country
+- city
+- district
+- neighborhood
+- street
+- buildingNumber
+- floor
+- apartment
+- postalCode
+- addressDescription
+
+## 13.5 Shipping Location Snapshot
+
+- latitude
+- longitude
+- formattedAddress
+- placeId
+- mapProvider
+- locationSelectionMethod
+- selectedAt
+- verifiedAt
+
+## 13.6 Payment Snapshot
+
+- paymentId
+- provider
+- providerTransactionId
+- paymentMethodType
+- maskedPaymentReference
+- subtotalAmount
+- shippingAmount
+- discountAmount
+- totalAmount
+- currency
+- paymentStatus
+- paidAt
+- refundedAt
+
+## 13.7 Shipment Information
+
+- shipmentId
+- carrierName
+- trackingNumber
+- trackingUrl
+- shipmentStatus
+- shippedAt
+- estimatedDeliveryAt
+- deliveredAt
+
+## 13.8 Order Timeline
+
+- eventId
+- orderId
+- eventType
+- eventDescription
+- eventTimestamp
+- actorType
+- visibleToCustomer
+
+Sipariş ve teslimat snapshot'ları sipariş oluşturulduğu anda güvenli şekilde kaydedilmelidir.
+
+---
+
+# 14. BACKEND DATA MANAGEMENT
+
+Dart backend sipariş bilgilerinin yetkili kaynağı olmalıdır.
+
+Aşağıdaki işlemler backend üzerinden yapılmalıdır:
+
+- Sipariş özeti getirme.
+- Ürün snapshot yükleme.
+- Teslimat adresi snapshot yükleme.
+- Koordinat bilgisi yükleme.
+- Ödeme durumu doğrulama.
+- Kargo durumu güncelleme.
+- Sipariş timeline oluşturma.
+- İptal ve iade talepleri.
+- Sipariş geçmişi.
+- Yetki kontrolü.
+
+## API ENDPOINTS
+
+- GET /orders
+- GET /orders/{orderId}
+- GET /orders/{orderId}/summary
+- GET /orders/{orderId}/timeline
+- GET /orders/{orderId}/tracking
+- GET /orders/{orderId}/location
+- POST /orders/{orderId}/cancel-request
+- POST /orders/{orderId}/refund-request
+- POST /orders/{orderId}/address-change-request
+
+Adres ve konum bilgileri yalnızca yetkili kullanıcılar tarafından okunabilmelidir.
+
+Destek ve operasyon çalışanları için ayrıca RBAC uygulanmalıdır.
+
+---
+
+# 15. FIRESTORE & DRIFT
+
+## Drift
+
+Yerel veritabanında aşağıdaki bilgiler cache edilebilir:
+
+- Sipariş özeti.
+- Ürün snapshot referansları.
+- Son sipariş durumu.
+- Timeline kayıtları.
+- Harita koordinatları.
+- Son senkronizasyon zamanı.
+
+İnternet olmadığında son bilinen sipariş bilgileri görüntülenebilmelidir.
+
+Ancak güncel ödeme ve kargo durumu doğrulanamıyorsa son senkronizasyon zamanı gösterilmelidir.
+
+## Firestore
+
+Kullanıcıya ait sipariş ve durum referansları saklanabilir.
+
+Kişisel adres ve koordinat verileri erişim kontrollü belgelerde bulunmalıdır.
+
+Gereksiz şekilde herkese açık koleksiyonlarda saklanmamalıdır.
+
+## Dart Backend
+
+Nihai sipariş, ödeme ve teslimat verilerinin yetkili kaynağı backend olmalıdır.
+
+Mobil uygulama kendi sipariş statüsünü değiştirememelidir.
+
+---
+
+# 16. KVKK & DATA SECURITY
+
+Teslimat adresi ve harita koordinatları kişisel veriyle ilişkili olduğundan özel olarak korunmalıdır.
+
+Kurallar:
+
+- Teslimat bilgilerinin işlenme amacı açıklanmalıdır.
+- KVKK Aydınlatma Metni erişilebilir olmalıdır.
+- Yalnızca gerekli veriler toplanmalıdır.
+- Konum bilgisi reklam analizinde kullanılmamalıdır.
+- Tam adres ve koordinatlar loglara yazılmamalıdır.
+- Kullanıcı kendi sipariş bilgilerine erişebilmelidir.
+- Başka kullanıcıların bilgilerine erişim engellenmelidir.
+- Yetkili personelin erişimi sınırlandırılmalıdır.
+- Veri saklama süresi belirlenmelidir.
+- Silme talepleri yasal saklama zorunluluklarıyla birlikte değerlendirilmelidir.
+
+Google Maps ve Geocoding kullanımı nedeniyle ilgili servislerin veri işleme ve yurt dışına aktarım koşulları KVKK Privacy Management modülünde değerlendirilmelidir.
+
+Çocuk kullanıcılarda teslimat adresi ve iletişim bilgileri ebeveyn/yasal temsilci kontrolüyle yönetilmelidir.
+
+---
+
+# 17. STATE MANAGEMENT
+
+Flutter Riverpod kullanılmalıdır.
+
+Order Summary aşağıdaki state'leri desteklemelidir:
+
+- initial
+- loading
+- loaded
+- paymentPending
+- paymentConfirmed
+- shipmentPending
+- shipped
+- outForDelivery
+- delivered
+- cancelled
+- refunded
+- error
+- offline
+
+Bölümlere özel loading state bulunmalıdır:
+
+- productLoading
+- recipientLoading
+- addressLoading
+- mapLoading
+- paymentLoading
+- trackingLoading
+
+Bir alanın yüklenememesi diğer alanların görüntülenmesini engellememelidir.
+
+Örneğin Google Maps yüklenemezse ürün, alıcı ve adres bilgileri görünmeye devam etmelidir.
+
+Sipariş durumu değiştiğinde Riverpod state kontrollü biçimde yenilenmelidir.
+
+---
+
+# 18. MAP INTEGRATION
+
+Kullanılacak paketler:
+
+- google_maps_flutter
+- geocoding
+- geolocator
+- cached_network_image
+
+## Google Maps
+
+Sipariş konumunu görüntülemek için kullanılmalıdır.
+
+## Geocoding
+
+Adres ve koordinat dönüşümlerinde kullanılmalıdır.
+
+## Geolocator
+
+Yalnızca kullanıcı açıkça mevcut konumunu kullanmayı seçerse foreground konum erişimi için kullanılmalıdır.
+
+## Map Security
+
+- Google Maps API key güvenli biçimde yapılandırılmalı.
+- Android uygulaması package name ve SHA fingerprint ile sınırlandırılmalı.
+- iOS uygulaması bundle identifier ile sınırlandırılmalı.
+- Kullanılan API'ler ayrı ayrı sınırlandırılmalı.
+- API key repository'ye açık şekilde yazılmamalı.
+- Backend'de kullanılan server key mobil uygulamaya verilmemeli.
+
+---
+
+# 19. PERFORMANCE REQUIREMENTS
+
+- Harita yalnızca gerekli olduğunda yüklenmeli.
+- 1.000 oyuncak gibi ağır katalog verileri sipariş özetine yüklenmemeli.
+- Ürün görselleri cache edilmeli.
+- Timeline kayıtları gerektiğinde sayfalanmalı.
+- Harita başlangıç zoom değeri kontrollü belirlenmeli.
+- Order Summary gereksiz backend istekleri göndermemeli.
+- Kişisel veriler gereksiz yere bellekte tutulmamalı.
+- Ekran kapandığında kullanılmayan listener'lar temizlenmeli.
+- Map widget lifecycle doğru yönetilmelidir.
+
+---
+
+# 20. KULLANILACAK PAKETLER
+
+| Paket | Kullanım amacı |
+|---|---|
+| flutter_riverpod | Sipariş state yönetimi |
+| go_router | Sipariş detay navigasyonu |
+| dio | Backend API |
+| retrofit | API servisleri |
+| google_maps_flutter | Harita ve marker |
+| geocoding | Adres/koordinat dönüşümü |
+| geolocator | Kullanıcı isteğiyle konum alma |
+| cached_network_image | Oyuncak görselleri |
+| flutter_screenutil | Responsive tasarım |
+| responsive_framework | Ekran uyumluluğu |
+| flutter_animate | Timeline ve durum animasyonları |
+| flutter_svg | İkonlar |
+| lucide | İkon sistemi |
+| gap | UI boşlukları |
+| auto_size_text | Dinamik metin |
+| drift | Offline sipariş cache |
+| cloud_firestore | Bulut sipariş referansları |
+| firebase_auth | Kullanıcı kimlik doğrulaması |
+| flutter_secure_storage | Güvenli oturum |
+| url_launcher | Kargo takip bağlantısı |
+| logger | Sipariş logları |
+| sentry_flutter | Hata takibi |
+| flutter_test | Widget testleri |
+| mocktail | Mock testleri |
+| integration_test | Uçtan uca testler |
+
+Not: Kullanıcı paket listesinde geçen Google Maps paketi için Flutter'da kullanılacak paket adı `google_maps_flutter` olarak standartlaştırılmalıdır.
+
+---
+
+# 21. TEST REQUIREMENTS
+
+## Unit Tests
+
+- Sipariş snapshot oluşturma.
+- Order status mapping.
+- Payment status mapping.
+- Shipment timeline.
+- Address snapshot.
+- Coordinate validation.
+- Latitude/longitude kontrolü.
+- Reward order display.
+- Paid order display.
+- Permission checks.
+
+## Widget Tests
+
+- Sipariş özeti görünümü.
+- Oyuncak görseli.
+- Alıcı bilgileri.
+- Adres bilgileri.
+- Harita widget'ı.
+- Marker gösterimi.
+- Ödeme özeti.
+- Timeline.
+- Kargo bilgileri.
+- Loading state.
+- Error state.
+- Offline state.
+
+## Integration Tests
+
+- Sipariş oluşturma sonrası özet ekranının açılması.
+- Ücretsiz oyuncak siparişi.
+- Ücretli oyuncak siparişi.
+- PayTR ödeme doğrulaması.
+- Adres snapshot kontrolü.
+- Harita koordinatlarının saklanması.
+- Harita üzerinde doğru konumun açılması.
+- Kargo durumunun güncellenmesi.
+- Kullanıcı hesabından geçmiş siparişe erişim.
+- Uygulama yeniden açıldığında sipariş verilerinin yüklenmesi.
+- Yetkisiz sipariş erişiminin engellenmesi.
+
+---
+
+# 22. ACCEPTANCE CRITERIA
+
+## Order Information
+
+- [ ] Sipariş numarası gösteriliyor.
+- [ ] Sipariş tarihi gösteriliyor.
+- [ ] Sipariş türü gösteriliyor.
+- [ ] Oyuncak görseli gösteriliyor.
+- [ ] Oyuncak adı ve ürün kodu gösteriliyor.
+- [ ] Ad soyad gösteriliyor.
+- [ ] Telefon ve e-posta gösteriliyor.
+- [ ] Teslimat adresi gösteriliyor.
+
+## Map Location
+
+- [ ] Google Maps entegre edildi.
+- [ ] Haritada teslimat marker'ı gösteriliyor.
+- [ ] Latitude ve longitude backend'e kaydediliyor.
+- [ ] Harita koordinatları sipariş snapshot'ına bağlanıyor.
+- [ ] Sipariş yeniden açıldığında aynı konum gösteriliyor.
+- [ ] Koordinat doğrulaması çalışıyor.
+- [ ] Harita açılamadığında adres bilgisi korunuyor.
+- [ ] Konum verileri yetkisiz erişime kapalı.
+
+## Payment
+
+- [ ] Ücretsiz ödül siparişi doğru gösteriliyor.
+- [ ] Ücretli sipariş doğru gösteriliyor.
+- [ ] Ödeme durumu backend üzerinden yükleniyor.
+- [ ] Ödeme referansı gösteriliyor.
+- [ ] Hassas kart bilgileri gösterilmiyor.
+
+## Tracking
+
+- [ ] Sipariş timeline oluşturuluyor.
+- [ ] Kargo firması gösteriliyor.
+- [ ] Takip numarası gösteriliyor.
+- [ ] Kargo durumu güncelleniyor.
+- [ ] Teslimat tarihi gösteriliyor.
+- [ ] Sipariş geçmişi korunuyor.
+
+## Security
+
+- [ ] Kullanıcı yalnızca kendi siparişlerini görüntülüyor.
+- [ ] Adres snapshot korunuyor.
+- [ ] Harita koordinatları güvenli saklanıyor.
+- [ ] Çocuk kullanıcılar için gerekli ebeveyn kontrolü bulunuyor.
+- [ ] KVKK gereksinimleri uygulanıyor.
+
+---
+
+# 23. FINAL DEVELOPMENT RULES
+
+1. Order Summary yalnızca siparişin görüntülenmesinden sorumludur.
+2. Sipariş oluşturma mantığı Order Domain içerisinde bulunmalıdır.
+3. Ödeme doğrulaması Payment Management System tarafından yapılmalıdır.
+4. Kargo durumu backend tarafından yönetilmelidir.
+5. Teslimat adresi sipariş snapshot olarak saklanmalıdır.
+6. Harita konumu latitude ve longitude olarak saklanmalıdır.
+7. Kullanıcının sonradan adres değiştirmesi eski siparişi değiştirmemelidir.
+8. Harita gösterilemese bile adres metni korunmalıdır.
+9. Ödeme kart bilgileri hiçbir şekilde gösterilmemelidir.
+10. Sipariş bilgileri kullanıcı bazında yetkilendirilmelidir.
+11. Kişisel veriler loglanmamalıdır.
+12. Offline cache desteklenmelidir.
+13. Sipariş durumu backend tarafından doğrulanmalıdır.
+14. Clean Architecture kuralları korunmalıdır.
+15. Widget, UseCase, Repository ve DataSource sorumlulukları birbirinden ayrılmalıdır.
+
+**SONUÇ:** Order Summary, kullanıcının satın aldığı veya kazandığı oyuncağın tüm sipariş, alıcı, adres, harita, ödeme ve kargo bilgilerini görüntüleyebildiği; geçmiş siparişlere tekrar erişebildiği ve teslimat sürecini takip edebildiği merkezi sipariş takip ekranı olarak geliştirilmelidir.

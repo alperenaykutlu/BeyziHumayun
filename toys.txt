@@ -1,0 +1,1073 @@
+# TOYS SYSTEM — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Oyuncak sistemi, oyuncunun yumurta kırarak ilerlediği ve sonunda fiziksel oyuncak kazanabildiği koleksiyon ve sipariş sistemidir.
+
+Sistem toplam 1.000 farklı oyuncaktan oluşmalıdır.
+
+Oyuncaklar 10 ayrı raf içerisinde sergilenmelidir. Her raf içerisinde 10 oyuncak alanı, her oyuncak alanında ise 10 farklı oyuncak bulunmalıdır.
+
+Toplam yapı:
+
+- 10 raf.
+- Her rafta 10 oyuncak alanı.
+- Her alanda 10 oyuncak.
+- Toplam 100 oyuncak alanı.
+- Toplam 1.000 oyuncak.
+
+Oyuncakların kilitli cam vitrinler içerisinde sergilenmesi temel tasarım yaklaşımıdır.
+
+Oyuncakların kilidinin açılması yumurta ilerlemesine bağlıdır.
+
+Oyuncak kazanmanın iki yöntemi bulunmalıdır:
+
+1. Yumurta kırarak oyuncak alanlarını açmak ve her 100 yumurtada bir ücretsiz oyuncak siparişi hakkı kazanmak.
+2. Oyuncak kataloğundan herhangi bir oyuncağı ücret karşılığında doğrudan sipariş etmek.
+
+İki yöntem birbirinden bağımsız çalışmalıdır.
+
+---
+
+# 2. TOY CATALOG — OYUNCAK KATALOĞU
+
+## 2.1 Genel Tasarım
+
+Oyuncak kataloğu, uygulama içerisindeki özel bir ekran olarak tasarlanmalıdır.
+
+Ekranın amacı oyuncuya 1.000 oyuncaklık büyük bir koleksiyonun içerisinde gezinme, kilitleri inceleme, açılmış oyuncakları görüntüleme ve sipariş verme imkânı sunmaktır.
+
+Standart e-ticaret ürün listesi görünümü kullanılmamalıdır.
+
+Bunun yerine oyuncakların fiziksel bir oyuncak mağazasında sergileniyormuş gibi göründüğü bir tasarım oluşturulmalıdır.
+
+## 2.2 Ekran Yerleşimi
+
+Ekran dikey olarak kaydırılabilmelidir.
+
+Üst bölüm:
+
+- Sayfa başlığı: Oyuncak Koleksiyonum.
+- Toplam kırılan yumurta.
+- Açılan oyuncak alanı sayısı.
+- Kilidi açık oyuncak sayısı.
+- Bir sonraki alanın açılmasına kalan yumurta.
+- Kullanılabilir ücretsiz oyuncak siparişi hakkı.
+
+Orta bölüm:
+
+- 10 oyuncak rafı.
+- Her rafta 10 dairesel oyuncak alanı.
+- Her oyuncak alanında 10 oyuncak.
+- Kilitli ve açık alanların görsel ayrımı.
+
+Alt veya yardımcı bölüm:
+
+- Oyuncak detayları.
+- Oyuncak satın alma.
+- Ücretsiz ödül kullanma.
+- Sipariş takibi.
+
+Ekranın ana görsel odağı raflar olmalıdır.
+
+---
+
+# 3. SHELF SYSTEM — 10 RAFLI YAPI
+
+## 3.1 Raf Tasarımı
+
+Toplam 10 raf bulunmalıdır.
+
+Raflar dikey olarak alt alta yerleştirilmelidir.
+
+Her raf bağımsız bir görsel bölüme sahip olmalıdır.
+
+Raf içerisinde 10 dairesel oyuncak alanı bulunmalıdır.
+
+Her oyuncak alanı 10 oyuncak içermelidir.
+
+Böylece bir raf toplam 100 oyuncak, bütün sistem ise 1.000 oyuncak içermelidir.
+
+## 3.2 Raf Görünümü
+
+Her raf:
+
+- Kendine ait başlık taşımalı.
+- Raf numarası göstermeli.
+- Açılmış alan sayısını belirtmeli.
+- Toplam oyuncak sayısını göstermeli.
+- Kilitli ve açık alanları ayırt edebilmelidir.
+
+Örnek:
+
+RAF 01 — OYUNCAK KOLEKSİYONU
+
+[ CAM ALAN 01 ] [ CAM ALAN 02 ] [ CAM ALAN 03 ] [ CAM ALAN 04 ] [ CAM ALAN 05 ]
+
+[ CAM ALAN 06 ] [ CAM ALAN 07 ] [ CAM ALAN 08 ] [ CAM ALAN 09 ] [ CAM ALAN 10 ]
+
+Her cam alanın içerisinde 10 oyuncak bulunur.
+
+Bu alanlar küçük ekranlarda yatay kaydırılabilir olmalıdır.
+
+Rafların tamamı ana ekranda dikey olarak kaydırılabilir olmalıdır.
+
+## 3.3 Shelf Categories
+
+Rafların içerikleri merkezi katalog yapılandırmasından yönetilmelidir.
+
+Örnek kategori yaklaşımı:
+
+- Raf 01: Peluş oyuncaklar.
+- Raf 02: Arabalar ve taşıtlar.
+- Raf 03: Dinozorlar.
+- Raf 04: Robotlar.
+- Raf 05: Bebekler.
+- Raf 06: Yapı blokları.
+- Raf 07: Hayvan figürleri.
+- Raf 08: Eğitici oyuncaklar.
+- Raf 09: Koleksiyon figürleri.
+- Raf 10: Özel ve premium oyuncaklar.
+
+Bunlar başlangıç kategorileridir. Nihai kategori ve ürün dağılımı backend üzerinden değiştirilebilir olmalıdır.
+
+---
+
+# 4. ROUND GLASS DISPLAY — YUVARLAK CAM VİTRİN
+
+## 4.1 Genel Tasarım
+
+Her oyuncak alanı yuvarlak cam vitrin görünümüne sahip olmalıdır.
+
+Kilitli alanlarda oyuncakların arkada bulunduğu hissi verilmelidir.
+
+Oyuncu henüz açılmamış alanların içerisindeki oyuncakları görebilmeli ancak ücretsiz ödül kapsamında kullanabilmek için kilidi açılmalıdır.
+
+## 4.2 Glass Display Design
+
+Her vitrin:
+
+- Yuvarlak veya oval cam görünümüne sahip olmalı.
+- Cam efekti kullanılmalı.
+- Hafif yansıma bulunmalı.
+- Kenarlarda kontrollü ışık efekti olmalı.
+- İçerideki oyuncakların görünürlüğü korunmalı.
+- Kilit göstergesi merkezde veya alt bölümde bulunmalı.
+
+Cam efekti ağır blur kullanımına dönüşmemelidir.
+
+Mobil performansı korumak amacıyla gradient, opacity ve hafif border efektleri tercih edilmelidir.
+
+## 4.3 Locked Display State
+
+Kilitli alanlarda:
+
+- Oyuncakların görseli silik biçimde görülebilmeli.
+- Cam üzerinde hafif karartma bulunmalı.
+- Kilit ikonu gösterilmeli.
+- Açılması için gereken yumurta sayısı belirtilmeli.
+- Kullanıcının mevcut ilerlemesi ile hedef arasındaki fark gösterilmeli.
+
+Örnek:
+
+KİLİTLİ ALAN
+
+10 YUMURTA TAMAMLA
+
+Kalan: 6 yumurta
+
+## 4.4 Unlocked Display State
+
+Alan açıldığında:
+
+- Kilit kaldırılmalı.
+- Cam üzerindeki karartma kalkmalı.
+- Kısa açılma animasyonu oynatılmalı.
+- İçerideki 10 oyuncak görünür olmalı.
+- Oyuncak seçimleri aktifleşmeli.
+- Ücretsiz ödüle uygunluk ve satın alma seçenekleri belirginleşmeli.
+
+Kullanıcı açılan alanı tekrar ziyaret ettiğinde kilit animasyonu yeniden oynatılmamalıdır.
+
+---
+
+# 5. TOY AREA SYSTEM — OYUNCAK ALANLARI
+
+Toplam 100 oyuncak alanı bulunmalıdır.
+
+Her alan 10 oyuncak içermelidir.
+
+Alan numaralandırması raf sırasına göre yapılmalıdır.
+
+| Raf | Oyuncak alanları | Oyuncak sayısı |
+|---|---|---:|
+| 1 | 1-10 | 100 |
+| 2 | 11-20 | 100 |
+| 3 | 21-30 | 100 |
+| 4 | 31-40 | 100 |
+| 5 | 41-50 | 100 |
+| 6 | 51-60 | 100 |
+| 7 | 61-70 | 100 |
+| 8 | 71-80 | 100 |
+| 9 | 81-90 | 100 |
+| 10 | 91-100 | 100 |
+
+Bir oyuncak alanı açıldığında içerisinde bulunan 10 oyuncak erişilebilir hale gelmelidir.
+
+## 5.1 Area Detail View
+
+Kullanıcı açılmış cam alana dokunduğunda detay görünümü açılmalıdır.
+
+Detay ekranında:
+
+- Alan adı.
+- Alan içerisindeki 10 oyuncak.
+- Oyuncakların görselleri.
+- Oyuncak adları.
+- Fiyatları.
+- Stok durumları.
+- Ücretsiz ödüle uygunlukları.
+- Oyuncak detayına gitme işlemi.
+
+bulunmalıdır.
+
+10 oyuncak düzenli bir grid içerisinde gösterilmelidir.
+
+Grid mobil ekranda 2 sütun, tablet veya geniş ekranlarda uygun şekilde 3-4 sütuna ölçeklenebilmelidir.
+
+Her ürün bağımsız bir kart component'i olmalıdır.
+
+---
+
+# 6. EGG UNLOCK SYSTEM — YUMURTA İLE KİLİT AÇMA
+
+## 6.1 Temel Kural
+
+Her 10 geçerli yumurta tamamlandığında bir oyuncak alanının kilidi açılmalıdır.
+
+Bir oyuncak alanının açılmasıyla birlikte 10 oyuncak erişilebilir hale gelmelidir.
+
+İlk 10 tamamlanmış yumurtada ilk alan açılmalıdır.
+
+Sonraki her 10 yumurtada bir yeni alan açılmalıdır.
+
+Bu işlem 100 alanın tamamı açılana kadar devam etmelidir.
+
+## 6.2 Unlock Calculation
+
+Geçerli tamamlanmış yumurta sayısı `completedEggCount` olarak tutulmalıdır.
+
+Açılabilecek toplam alan sayısı:
+
+`unlockedAreaCount = min(100, floor(completedEggCount / 10))`
+
+Örnek:
+
+| Tamamlanan yumurta | Açılan alan | Erişilebilir oyuncak |
+|---:|---:|---:|
+| 0 | 0 | 0 |
+| 10 | 1 | 10 |
+| 20 | 2 | 20 |
+| 30 | 3 | 30 |
+| 40 | 4 | 40 |
+| 50 | 5 | 50 |
+| 60 | 6 | 60 |
+| 70 | 7 | 70 |
+| 80 | 8 | 80 |
+| 90 | 9 | 90 |
+| 100 | 10 | 100 |
+| 200 | 20 | 200 |
+| 300 | 30 | 300 |
+| 500 | 50 | 500 |
+| 1.000 | 100 | 1.000 |
+
+Bu sistemde her yeni 100 yumurta bir rafın açılmasını tamamlar.
+
+Örneğin:
+
+- İlk 100 yumurta: 1. raf tamamen açılır.
+- İkinci 100 yumurta: 2. raf tamamen açılır.
+- Üçüncü 100 yumurta: 3. raf tamamen açılır.
+- Onuncu 100 yumurta: 10 rafın tamamı açılır.
+
+## 6.3 Egg Completion Validation
+
+Tamamlanan yumurta sayısı yalnızca görsel yumurta kırma işleminden hesaplanmamalıdır.
+
+Geçerli tamamlanmış yumurta, oyun kurallarına göre ilgili bulmaca aşaması da tamamlanmış ve sunucu tarafından kabul edilmiş yumurtadır.
+
+Yumurta kırma işlemi ile soru çözme işlemi ayrı tutulmalıdır.
+
+Oyuncunun uygulamayı kapatması, sahte istek göndermesi veya aynı yumurtayı tekrar tamamlaması ilerlemeyi çoğaltmamalıdır.
+
+Kilit açma işleminin nihai doğrulaması backend tarafından yapılmalıdır.
+
+## 6.4 Unlock Animation
+
+Her 10 yumurta tamamlandığında:
+
+1. Oyun ilerlemesi güncellenir.
+2. Yeni alanın kilidinin açılacağı belirlenir.
+3. Oyuncuya kısa bir bildirim gösterilir.
+4. İlgili rafa görsel vurgu uygulanır.
+5. Cam vitrinin açılma animasyonu oynatılır.
+6. İçerideki 10 oyuncak görünür hale gelir.
+7. Yeni erişilebilir oyuncak sayısı güncellenir.
+
+Oyuncu başka bir ekrandaysa bildirim kaybolmamalı; oyuncak ekranına geldiğinde açılmış alanı görebilmelidir.
+
+---
+
+# 7. FREE TOY REWARD — ÜCRETSİZ OYUNCAK ÖDÜLÜ
+
+## 7.1 Temel Kural
+
+Oyuncu her 100 geçerli yumurtayı tamamladığında bir ücretsiz oyuncak sipariş hakkı kazanmalıdır.
+
+Ücretsiz oyuncak seçimi yalnızca açılmış alanlarda bulunan oyuncaklar arasından yapılabilmelidir.
+
+Her 100 yumurtada bir adet ücretsiz oyuncak sipariş hakkı tanımlanmalıdır.
+
+Bu haklar birikmelidir.
+
+Örnek:
+
+| Tamamlanan yumurta | Açılan alan | Ücretsiz sipariş hakkı |
+|---:|---:|---:|
+| 100 | 10 | 1 |
+| 200 | 20 | 2 |
+| 300 | 30 | 3 |
+| 400 | 40 | 4 |
+| 500 | 50 | 5 |
+| 1.000 | 100 | 10 |
+
+Buradaki sipariş hakkı sayısı toplam kazanılmış hak sayısıdır.
+
+Daha önce kullanılmamış haklar kaybolmamalıdır.
+
+## 7.2 Reward Eligibility
+
+Ücretsiz sipariş hakkı hesaplanırken:
+
+`earnedRewardClaims = floor(completedEggCount / 100)`
+
+`availableRewardClaims = earnedRewardClaims - consumedRewardClaims`
+
+Bir kullanıcı 250 yumurta tamamlamışsa:
+
+- 25 oyuncak alanı açılmıştır.
+- 250 oyuncak erişilebilirdir.
+- Toplam 2 ücretsiz sipariş hakkı kazanılmıştır.
+
+## 7.3 Toy Selection
+
+Ücretsiz sipariş hakkı bulunan kullanıcı:
+
+1. Oyuncak kataloğunu açar.
+2. Kilidi açılmış alanları inceler.
+3. Açılmış oyuncaklardan birini seçer.
+4. Oyuncak detayına girer.
+5. Ücretsiz ödül ile sipariş seçeneğini seçer.
+6. Teslimat bilgilerini tamamlar.
+7. Siparişini onaylar.
+
+Bir ücretsiz sipariş hakkı yalnızca bir ürün için kullanılmalıdır.
+
+Ücretsiz ödül, oyuncak kataloğunun fiyatını otomatik olarak değiştirmemelidir.
+
+Sipariş türü ayrıca `reward_order` olarak tanımlanmalıdır.
+
+## 7.4 Reward Confirmation
+
+Sipariş öncesinde:
+
+- Seçilen oyuncak.
+- Oyuncak görseli.
+- Ücretsiz ödül kullanıldığı bilgisi.
+- Teslimat adresi.
+- Varsa teslimat ücreti.
+- Sipariş özeti.
+
+gösterilmelidir.
+
+Teslimat veya kargo ücreti varsa kullanıcıya sipariş onayından önce açıkça belirtilmelidir.
+
+Kargo ücretinin ücretsiz olup olmadığı ayrı bir iş kuralı olarak yapılandırılmalıdır.
+
+## 7.5 Reward Security
+
+Ücretsiz sipariş hakkı istemcide oluşturulmamalıdır.
+
+Backend:
+- Tamamlanmış yumurtaları doğrulamalı.
+- Kazanılmış ödül hakkını hesaplamalı.
+- Kullanılmamış hakları kontrol etmeli.
+- Seçilen oyuncağın uygunluğunu doğrulamalı.
+- Ödül hakkını atomik olarak rezerve etmeli.
+- Siparişin tekrar oluşturulmasını engellemeli.
+
+Aynı ödül hakkı iki farklı siparişte kullanılamamalıdır.
+
+Sipariş iptal edilirse ödül hakkının iadesi backend tarafından belirlenen iptal politikasına göre yapılmalıdır.
+
+---
+
+# 8. DIRECT TOY PURCHASE — DOĞRUDAN OYUNCAK SATIN ALMA
+
+## 8.1 Temel Kural
+
+Oyuncu yumurta ilerlemesini beklemeden oyuncak satın alabilmelidir.
+
+Kilitli bir alanda bulunan oyuncak da ücretli satın alma için seçilebilir olmalıdır.
+
+Ancak bu satın alma işlemi yumurta ilerlemesini veya ücretsiz ödül hakkını artırmamalıdır.
+
+Ücretli satın alma ile ücretsiz ödül birbirinden tamamen ayrı tutulmalıdır.
+
+## 8.2 Purchase Flow
+
+1. Kullanıcı oyuncak kataloğuna girer.
+2. İstediği oyuncağı seçer.
+3. Oyuncak detayını inceler.
+4. Satın Al seçeneğine dokunur.
+5. Stok ve fiyat bilgileri backend üzerinden doğrulanır.
+6. Teslimat bilgileri alınır.
+7. Sipariş özeti gösterilir.
+8. Ödeme başlatılır.
+9. Ödeme sağlayıcısı tarafından doğrulama yapılır.
+10. Sipariş oluşturulur.
+11. Kullanıcıya sipariş onayı verilir.
+
+## 8.3 Purchase Button
+
+Satın alma butonunda:
+
+- Oyuncak fiyatı.
+- Para birimi.
+- Satın Al metni.
+- Loading state.
+- Disabled state.
+- Ödeme başarılı state.
+- Ödeme başarısız state.
+
+bulunmalıdır.
+
+Stokta olmayan oyuncaklarda satın alma butonu devre dışı olmalıdır.
+
+## 8.4 Payment Integration
+
+Ödeme sistemi fiziksel oyuncak satışına uygun olmalıdır.
+
+- PayTR backend üzerinden entegre edilmelidir.
+- Dio üzerinden ödeme başlatma isteği gönderilmelidir.
+- Ödeme sağlayıcısının yönlendirme sayfası WebView veya uygun harici yönlendirme üzerinden açılabilir.
+- Gerekli durumda webview_flutter veya flutter_inappwebview kullanılmalıdır.
+- url_launcher desteklenebilir.
+- Ödeme sonucu backend tarafından doğrulanmalıdır.
+
+Ödeme başarılı mesajı yalnızca istemciden gelen bir callback'e dayanarak gösterilmemelidir.
+
+Ödeme sağlayıcısının sunucu bildirimleri ve doğrulama süreci tamamlanmadan sipariş `paid` durumuna geçirilmemelidir.
+
+Fiziksel oyuncaklar için dijital ürün satın alma mekanizması kullanılmamalıdır.
+
+---
+
+# 9. TOY DETAIL PAGE — OYUNCAK DETAY SAYFASI
+
+Her oyuncak için ayrı detay ekranı bulunmalıdır.
+
+## 9.1 Görsel Alan
+
+- Büyük ürün görseli.
+- Birden fazla ürün görseli.
+- Görsel yakınlaştırma.
+- Ürün galerisi.
+- Ürün görseli yüklenirken skeleton loading.
+
+## 9.2 Product Information
+
+- Oyuncak adı.
+- Oyuncak açıklaması.
+- Oyuncak kategorisi.
+- Yaş uygunluğu.
+- Marka veya üretici bilgisi.
+- Ürün özellikleri.
+- Ürün ölçüleri.
+- Fiyat.
+- Stok durumu.
+- Ücretsiz ödüle uygunluk.
+- Teslimat bilgisi.
+
+## 9.3 Action Area
+
+Kullanıcının durumuna göre aksiyonlar gösterilmelidir.
+
+Durum A — Oyuncak kilitli, satın almaya açık:
+
+- Kilitli olduğu belirtilir.
+- İlerleme gereksinimi gösterilir.
+- Ücretli satın alma seçeneği sunulur.
+
+Durum B — Oyuncak açılmış:
+
+- Oyuncak sergilenir.
+- Ücretsiz ödül hakkı varsa ödül olarak sipariş edilebilir.
+- Ücretli satın alma seçeneği sunulur.
+
+Durum C — Ücretsiz ödül hakkı yok:
+
+- Oyuncak incelenebilir.
+- Ücretli satın alma yapılabilir.
+- Yeni ücretsiz ödül için gereken yumurta sayısı gösterilir.
+
+Durum D — Stokta yok:
+
+- Ürün stok durumu gösterilir.
+- Sipariş butonu devre dışı bırakılır.
+- Stok bildirimi mekanizması ileride eklenebilecek şekilde tasarlanır.
+
+---
+
+# 10. TOY SEARCH & FILTER
+
+1.000 oyuncak bulunduğu için katalogda arama ve filtreleme bulunmalıdır.
+
+## 10.1 Search
+
+- Oyuncak adına göre arama.
+- Kategoriye göre arama.
+- Ürün koduna göre arama.
+- Arama debounce ile çalışmalı.
+- Gereksiz backend istekleri engellenmeli.
+
+## 10.2 Filters
+
+- Oyuncak kategorisi.
+- Fiyat aralığı.
+- Açılmış oyuncaklar.
+- Kilitli oyuncaklar.
+- Ücretsiz ödüle uygun oyuncaklar.
+- Stokta olanlar.
+- Yaş grubuna uygun oyuncaklar.
+
+## 10.3 Sorting
+
+- Varsayılan sıralama.
+- Fiyat artan.
+- Fiyat azalan.
+- Alfabetik.
+- En popüler.
+- Yeni eklenen.
+
+Sıralama backend tarafından desteklenmeli.
+
+Arama ve filtreleme sırasında açılmış alanların ve ödül haklarının durumu korunmalıdır.
+
+---
+
+# 11. USER INTERFACE STATES
+
+Oyuncak kataloğu aşağıdaki state'leri desteklemelidir.
+
+### Initial Loading
+
+- Raf skeleton'ları gösterilmeli.
+- Oyuncak görselleri yüklenene kadar placeholder bulunmalı.
+
+### Loaded
+
+- Bütün raflar görünür olmalı.
+- Açık ve kilitli alanlar doğru gösterilmeli.
+
+### Area Unlocking
+
+- İlgili alan animasyona geçmeli.
+- Tekrar açılma işlemi engellenmeli.
+
+### Empty
+
+- Katalogda oyuncak bulunamadığında açıklayıcı mesaj gösterilmeli.
+
+### Offline
+
+- Drift üzerinden son indirilen katalog gösterilmeli.
+- Son bilinen kilit durumları gösterilebilir.
+- Güncel stok ve sipariş durumu doğrulanamadığı için yeni sipariş başlatılmamalı.
+
+### Error
+
+- Kullanıcıya hata mesajı sunulmalı.
+- Yeniden deneme seçeneği bulunmalı.
+- Yerel katalog verileri mümkün olduğunda korunmalı.
+
+### Purchase Loading
+
+- Sipariş işlemi devam ederken buton kilitlenmeli.
+- Tekrarlanan satın alma isteği engellenmeli.
+
+---
+
+# 12. DATA MODEL — TOY SYSTEM
+
+## 12.1 Toy Product
+
+Her oyuncak için aşağıdaki bilgiler bulunmalıdır:
+
+- toyId
+- toyName
+- description
+- categoryId
+- shelfId
+- areaId
+- areaPosition
+- imageUrl
+- galleryImageUrls
+- price
+- currency
+- stockQuantity
+- stockStatus
+- minAge
+- maxAge
+- brand
+- productCode
+- dimensions
+- weight
+- isActive
+- isRewardEligible
+- isPurchasable
+- createdAt
+- updatedAt
+
+Fiyat, stok ve sipariş uygunluğu backend tarafından yönetilmelidir.
+
+## 12.2 Toy Shelf
+
+- shelfId
+- shelfNumber
+- shelfName
+- categoryId
+- displayOrder
+- totalAreas
+- isActive
+
+## 12.3 Toy Area
+
+- areaId
+- shelfId
+- areaNumber
+- globalAreaNumber
+- areaName
+- toyCount
+- requiredEggCount
+- displayOrder
+- isActive
+
+## 12.4 Toy Reward Progress
+
+- userId
+- completedEggCount
+- unlockedAreaCount
+- unlockedToyCount
+- earnedRewardClaims
+- consumedRewardClaims
+- availableRewardClaims
+- updatedAt
+
+## 12.5 Toy Order
+
+- orderId
+- userId
+- toyId
+- orderType
+- quantity
+- unitPrice
+- totalPrice
+- currency
+- paymentStatus
+- orderStatus
+- rewardClaimId
+- shippingAddressId
+- createdAt
+- updatedAt
+
+`orderType` şu değerleri desteklemelidir:
+
+- reward_order
+- paid_order
+
+---
+
+# 13. LOCAL DATABASE — DRIFT
+
+Oyuncak sistemi çevrimdışı görüntülenebilmelidir.
+
+Drift üzerinde aşağıdaki veriler cache edilmelidir:
+
+- Oyuncak katalog bilgileri.
+- Raf bilgileri.
+- Alan bilgileri.
+- Oyuncak görsellerinin referansları.
+- Oyuncak kilit durumları.
+- Kullanıcı ilerleme bilgileri.
+- Son senkronizasyon zamanı.
+
+1.000 oyuncak aynı anda ağır görsel verileriyle belleğe yüklenmemelidir.
+
+Ürün metadata bilgileri sayfalanarak alınmalı, görseller gerektiğinde yüklenmelidir.
+
+Drift üzerindeki oyuncak fiyatı ve stok verisi sipariş için nihai veri kaynağı kabul edilmemelidir.
+
+Sipariş öncesinde backend üzerinden güncel fiyat ve stok doğrulaması yapılmalıdır.
+
+---
+
+# 14. FIRESTORE & DART BACKEND
+
+## 14.1 Firestore
+
+Firestore aşağıdaki verileri tutabilir:
+
+- Oyuncak katalog referansları.
+- Raf ve alan yapılandırmaları.
+- Kullanıcı oyuncak ilerlemesi.
+- Açılmış alanlar.
+- Ödül hakları.
+- Sipariş referansları.
+- Kullanıcıya ait sipariş geçmişi.
+
+## 14.2 Dart Backend
+
+Dart backend sistemin yetkili iş mantığı katmanı olmalıdır.
+
+Aşağıdaki işlemler backend üzerinden gerçekleştirilmelidir:
+
+- Oyuncak kataloğunu getirme.
+- Raf bilgilerini getirme.
+- Oyuncak alanlarını getirme.
+- Ürün detaylarını getirme.
+- Yumurta ilerlemesini doğrulama.
+- Yeni alan açma.
+- Ücretsiz oyuncak hakkı hesaplama.
+- Ödül hakkı rezerve etme.
+- Sipariş oluşturma.
+- Fiyat doğrulama.
+- Stok kontrolü.
+- Ödeme başlatma.
+- Ödeme onayı doğrulama.
+- Sipariş durumunu güncelleme.
+
+Redis varsa katalog ve sık kullanılan ürün bilgilerinin cache edilmesinde kullanılabilir.
+
+Ancak Redis cache, stok ve ödeme işlemlerinin nihai doğrulama kaynağı olmamalıdır.
+
+## 14.3 API Requirements
+
+Backend aşağıdaki operasyonları sunmalıdır:
+
+- GetToyCatalog
+- GetToyShelves
+- GetToyAreas
+- GetToyProducts
+- GetToyDetail
+- GetToyProgress
+- GetAvailableRewardClaims
+- RedeemToyReward
+- CreateToyOrder
+- CreatePhysicalPayment
+- VerifyPayment
+- GetToyOrderHistory
+- GetToyOrderDetail
+
+Tüm sipariş ve ödül işlemleri kimlik doğrulaması gerektirmelidir.
+
+---
+
+# 15. ORDER MANAGEMENT
+
+Oyuncak siparişleri kullanıcı bazında takip edilebilmelidir.
+
+## Order Status
+
+- draft
+- awaiting_parent_approval
+- awaiting_payment
+- paid
+- processing
+- prepared
+- shipped
+- delivered
+- cancelled
+- refunded
+
+Ödül siparişleri için ödeme aşaması bulunmayabilir.
+
+Ödül hakkının rezerve edilmesi ve sipariş oluşturulması ayrı durumlarda yönetilmelidir.
+
+## 15.1 Order History
+
+Kullanıcı geçmiş siparişlerini görüntüleyebilmelidir.
+
+Gösterilecek bilgiler:
+
+- Ürün adı.
+- Ürün görseli.
+- Sipariş numarası.
+- Sipariş tarihi.
+- Sipariş türü.
+- Ödeme tutarı veya ücretsiz ödül bilgisi.
+- Sipariş durumu.
+- Kargo takip numarası.
+- Teslimat bilgisi.
+
+## 15.2 Order Detail
+
+Sipariş detayında:
+- Sipariş özeti.
+- Ürün bilgisi.
+- Ödeme durumu.
+- Teslimat adresi.
+- Kargo durumu.
+- Sipariş zaman çizelgesi.
+
+bulunmalıdır.
+
+Kullanıcıya gerçek zamanlı güncelleme gerekiyorsa Firestore listener veya uygun backend event mekanizması kullanılabilir.
+
+---
+
+# 16. CHILD SAFETY & SHIPPING
+
+Uygulamanın hedef kitlesinde çocuklar bulunduğu için fiziksel ürün sipariş süreci ebeveyn kontrolüyle tasarlanmalıdır.
+
+Özellikle adres, telefon ve teslimat adı gibi kişisel veriler çocuklardan doğrudan ve kontrolsüz biçimde alınmamalıdır.
+
+Kurallar:
+
+- Sipariş öncesinde gerekli ebeveyn kontrolü uygulanmalı.
+- Teslimat bilgileri ebeveyn veya yetkili hesap üzerinden alınmalı.
+- Kullanıcıdan yalnızca sipariş için gerekli kişisel veriler istenmeli.
+- Teslimat bilgileri herkese açık Firestore belgelerinde tutulmamalı.
+- Yetkilendirme ve erişim kontrolleri backend tarafında yapılmalı.
+- Gereksiz kişisel veri toplanmamalı.
+- Sipariş ve gizlilik bilgilendirmeleri açıkça sunulmalı.
+
+Kargo adresi, ödeme bilgisi ve kişisel veriler istemci tarafında güvenilir kaynak olarak saklanmamalıdır.
+
+---
+
+# 17. SECURITY REQUIREMENTS
+
+Oyuncak ve ödül sisteminde aşağıdaki güvenlik kuralları uygulanmalıdır:
+
+- Kullanıcı başka bir kullanıcının siparişine erişememeli.
+- Kilitli oyuncak alanını istemci üzerinden açamamalı.
+- Tamamlanan yumurta sayısını istemci üzerinden artıramamalı.
+- Ücretsiz ödül hakkını istemci üzerinden oluşturamamalı.
+- Ödül hakkını iki kez kullanamamalı.
+- Ürün fiyatını istemci üzerinden değiştirememeli.
+- Stok miktarını istemci üzerinden değiştirememeli.
+- Ödeme sonucunu istemci üzerinden başarılı olarak işaretleyememeli.
+- Tekrarlanan sipariş talepleri idempotency ile kontrol edilmeli.
+- Sipariş ve ödül işlemleri transaction mantığıyla yürütülmeli.
+
+Fiyat, stok, kullanıcı hakkı ve ödeme doğrulaması backend sorumluluğudur.
+
+---
+
+# 18. PERFORMANCE REQUIREMENTS
+
+1.000 ürünün bulunduğu katalogda performans önceliklidir.
+
+- Görseller lazy loading ile yüklenmeli.
+- Liste sanallaştırılmalı.
+- Tüm 1.000 oyuncak aynı anda widget ağacında oluşturulmamalı.
+- Raflar gerektiğinde oluşturulmalı.
+- Oyuncak alanları bağımsız yüklenebilmeli.
+- Görseller cache edilmeli.
+- Gereksiz network istekleri engellenmeli.
+- Skeleton loading kullanılmalı.
+- Scroll sırasında animasyonlar performansı düşürmemeli.
+- Gereksiz BackdropFilter kullanımından kaçınılmalı.
+- Eski ürün cache'leri kontrollü temizlenmeli.
+
+60 FPS hedeflenmelidir.
+
+---
+
+# 19. KULLANILACAK PAKETLER
+
+| Paket | Kullanım |
+|---|---|
+| flutter_riverpod | Katalog ve sipariş state yönetimi |
+| flutter_staggered_grid_view | Oyuncak grid yapısı |
+| cached_network_image | Ürün görselleri |
+| flutter_screenutil | Responsive tasarım |
+| flutter_animate | Cam açılma ve ürün animasyonları |
+| rive | Özel cam vitrin animasyonları |
+| lottie | Kilit açılma ve ödül efektleri |
+| flutter_svg | Kilit ve ürün ikonları |
+| gap | UI boşlukları |
+| auto_size_text | Ürün adı ve fiyat metinleri |
+| dio | Backend bağlantısı |
+| retrofit | API servis katmanı |
+| drift | Yerel katalog cache'i |
+| cloud_firestore | Bulut katalog ve kullanıcı verileri |
+| firebase_auth | Kullanıcı kimlik doğrulaması |
+| flutter_secure_storage | Güvenli oturum verileri |
+| connectivity_plus | Çevrimdışı durum kontrolü |
+| webview_flutter | Gerekli ödeme sayfası entegrasyonu |
+| flutter_inappwebview | Gelişmiş ödeme sayfası entegrasyonu |
+| url_launcher | Harici ödeme ve yönlendirme |
+| logger | Sipariş ve katalog logları |
+| sentry_flutter | Hata takibi |
+| flutter_test | Widget testleri |
+| mocktail | Servis ve repository testleri |
+| integration_test | Uçtan uca testler |
+
+---
+
+# 20. TEST REQUIREMENTS
+
+## Unit Tests
+
+- Her 10 yumurtada alan açılması.
+- Her 100 yumurtada ücretsiz ödül kazanılması.
+- Ödül haklarının birikmesi.
+- 1.000 oyuncaklık katalog hesaplaması.
+- Açılmış alanların hesaplanması.
+- Kilitli ürün erişim kontrolleri.
+- Ödül hakkı doğrulaması.
+- Sipariş durumları.
+- Stok kontrolü.
+- İdempotency kontrolü.
+
+## Widget Tests
+
+- 10 rafın doğru gösterilmesi.
+- Her rafta 10 alan bulunması.
+- Kilitli cam görünümü.
+- Açılmış cam görünümü.
+- Oyuncak grid'i.
+- Ürün detay ekranı.
+- Ücretsiz sipariş butonu.
+- Satın alma butonu.
+- Loading ve error state.
+- Responsive görünüm.
+
+## Integration Tests
+
+- İlk 10 yumurta sonrasında alan açılması.
+- 100 yumurta sonrasında ilk ücretsiz sipariş hakkı.
+- Bir oyuncak seçerek ücretsiz sipariş oluşturma.
+- Aynı ödül hakkıyla ikinci siparişi engelleme.
+- Doğrudan ücretli oyuncak satın alma.
+- Stokta olmayan ürünün satın alınamaması.
+- Ödeme başarısızlığı.
+- Ödeme başarılı doğrulaması.
+- Sipariş geçmişinin yüklenmesi.
+- Çevrimdışı katalog görüntüleme.
+- Uygulama yeniden açıldığında ilerlemenin korunması.
+
+## Golden Tests
+
+- Kilitli cam alan.
+- Açılmış cam alan.
+- Raf tasarımı.
+- Oyuncak detay kartı.
+- Ücretsiz ödül görünümü.
+- Satın alma görünümü.
+
+---
+
+# 21. DEVELOPMENT RULES
+
+- Clean Architecture kurallarına uyulmalıdır.
+- Oyuncak kataloğu kendi domain sorumluluğuna sahip olmalıdır.
+- UI içerisinde fiyat ve stok hesaplaması yapılmamalıdır.
+- Katalog state'i Riverpod ile yönetilmelidir.
+- Drift yalnızca yerel cache ve çevrimdışı veri için kullanılmalıdır.
+- Firestore tek başına ödeme ve ödül doğrulama mekanizması olmamalıdır.
+- Bütün ödül hesapları backend tarafından doğrulanmalıdır.
+- Oyuncak alanları dinamik yapılandırılmalıdır.
+- 1.000 ürün sabit widget listesi olarak oluşturulmamalıdır.
+- Ürün resimleri optimize edilmelidir.
+- Sipariş işlemleri idempotent olmalıdır.
+- Her ürünün benzersiz ID'si bulunmalıdır.
+- Ücretsiz ödül ve ücretli sipariş birbirinden ayrılmalıdır.
+- Sipariş geçmişi kullanıcı hesabına bağlı olmalıdır.
+- Kritik işlemler loglanmalıdır.
+- Kişisel teslimat bilgileri güvenli tutulmalıdır.
+
+---
+
+# 22. ACCEPTANCE CRITERIA
+
+## Catalog
+
+- [ ] 10 raf oluşturuldu.
+- [ ] Her rafta 10 oyuncak alanı bulunuyor.
+- [ ] Her alanda 10 oyuncak bulunuyor.
+- [ ] Toplam 1.000 ürün destekleniyor.
+- [ ] Her oyuncak alanı yuvarlak cam vitrin şeklinde gösteriliyor.
+- [ ] Kilitli ve açık alanlar birbirinden ayrılıyor.
+- [ ] Açılan alanlarda 10 oyuncak görüntüleniyor.
+- [ ] Oyuncak detayları açılabiliyor.
+- [ ] Arama ve filtreleme çalışıyor.
+
+## Egg Unlock
+
+- [ ] Her 10 geçerli yumurtada bir alan açılıyor.
+- [ ] Her alan açıldığında 10 oyuncak erişilebilir oluyor.
+- [ ] Her 100 yumurtada bir raf tamamlanıyor.
+- [ ] 1.000 yumurtada 100 alan açılıyor.
+- [ ] Toplam 1.000 oyuncak erişilebilir hale geliyor.
+- [ ] Uygulama yeniden açıldığında kilit durumu korunuyor.
+
+## Free Reward
+
+- [ ] Her 100 yumurtada bir ücretsiz sipariş hakkı kazanılıyor.
+- [ ] Ödül hakları birikiyor.
+- [ ] Ücretsiz oyuncak yalnızca açılmış alanlardan seçilebiliyor.
+- [ ] Her hak yalnızca bir siparişte kullanılabiliyor.
+- [ ] Aynı ödül hakkının tekrar kullanılması engelleniyor.
+- [ ] Sipariş backend tarafından doğrulanıyor.
+
+## Paid Purchase
+
+- [ ] Kilitli oyuncaklar da ücretli satın alınabiliyor.
+- [ ] Ürün fiyatı backend'den doğrulanıyor.
+- [ ] Stok kontrolü yapılıyor.
+- [ ] Fiziksel ürün ödeme akışı çalışıyor.
+- [ ] Ödeme sunucu tarafında doğrulanıyor.
+- [ ] Sipariş geçmişi görüntülenebiliyor.
+
+## Security & Performance
+
+- [ ] Kullanıcılar birbirlerinin siparişlerine erişemiyor.
+- [ ] Ödül hakları istemciden değiştirilemiyor.
+- [ ] Stok ve fiyat bilgileri korunuyor.
+- [ ] 1.000 ürün lazy loading ile görüntüleniyor.
+- [ ] Çevrimdışı katalog cache'i çalışıyor.
+- [ ] Çocuk güvenliği ve ebeveyn kontrolü uygulanıyor.
+- [ ] Unit, Widget, Golden ve Integration testleri başarılı.
+
+---
+
+# 23. FINAL SYSTEM RULES
+
+Oyuncak sistemi aşağıdaki üç temel kuralı kesin olarak korumalıdır:
+
+**KURAL 1 — ALAN AÇMA**
+
+Her 10 geçerli yumurta tamamlandığında bir oyuncak alanının kilidi açılır. Her alanda 10 oyuncak bulunur.
+
+**KURAL 2 — ÜCRETSİZ ÖDÜL**
+
+Her 100 geçerli yumurta tamamlandığında oyuncu açılmış oyuncaklardan birini ücretsiz ödül hakkıyla sipariş edebilir. Her 100 yumurtada yeni bir hak kazanır.
+
+**KURAL 3 — DOĞRUDAN SATIN ALMA**
+
+Oyuncu yumurta ilerlemesini beklemeden katalogdaki herhangi bir satın alınabilir oyuncağı ücret karşılığında sipariş edebilir. Ücretli satın alma, yumurta ilerlemesini veya ücretsiz ödül hakkını değiştirmez.
+
+**SONUÇ:** Toy System, 1.000 ürünlük sanal bir oyuncak mağazası, yumurta ilerlemesine dayalı kilit açma sistemi, ücretsiz fiziksel ödül mekanizması ve doğrudan satın alma altyapısını birleştiren bağımsız bir modül olarak geliştirilmelidir.

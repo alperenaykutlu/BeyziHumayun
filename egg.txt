@@ -1,0 +1,948 @@
+# EGG SYSTEM — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Egg System, oyunun ana etkileşim ve ilerleme mekanizmasıdır.
+
+Oyuncu karşısına çıkan yumurtaya belirli sayıda dokunarak onu kırar. Yumurta kırıldığında oyuncuya yaş grubuna ve oyun seviyesine uygun bir bulmaca sunulur.
+
+Yumurta sistemi aşağıdaki işlevleri kapsamalıdır:
+
+- 7 farklı yumurta türü.
+- 6 farklı zorluk kademesi.
+- Her yumurtaya özel dokunma sayısı.
+- Kademeli çatlama ve kırılma animasyonları.
+- 81 il temalı yumurta koleksiyonu.
+- Her 100 yumurtada bir yeni koleksiyon döngüsü.
+- Soru sisteminin tetiklenmesi.
+- Yumurta ilerlemesinin kaydedilmesi.
+- Çevrimdışı çalışma ve veri senkronizasyonu.
+- Oyuncunun toplam ilerlemesinin takip edilmesi.
+
+Yumurta sistemi soru çözme ve ödül sisteminden bağımsız bir modül olarak tasarlanmalı, ancak bu modüllerle tanımlı arayüzler üzerinden iletişim kurmalıdır.
+
+---
+
+# 2. EGG TYPES — YUMURTA TÜRLERİ
+
+Sistemde 7 farklı yumurta türü bulunmalıdır.
+
+Değer sıralaması aşağıdaki gibidir:
+
+| Sıra | Yumurta türü | Değer |
+|---|---|---|
+| 1 | Ornitorenk | En düşük |
+| 2 | Dragon | Düşük |
+| 3 | Pterozor | Orta |
+| 4 | T-Rex | Orta-yüksek |
+| 5 | Elephant Bird Egg | Yüksek |
+| 6 | Anka | Çok yüksek |
+| 7 | Ebabil | En yüksek |
+
+## 2.1 Ornitorenk Yumurtası
+
+- Başlangıç koleksiyonlarında kullanılabilir.
+- Daha sade bir tasarıma sahip olmalı.
+- Hafif çatlama animasyonu bulunmalı.
+- Oyuncunun yumurta mekaniğini öğrenmesi için kullanılabilmeli.
+
+## 2.2 Dragon Yumurtası
+
+- Ejderha temasına sahip olmalı.
+- Kabuk üzerinde özel desenler bulunmalı.
+- Çatlaklardan hafif ışık efekti çıkabilmeli.
+- Kırılma sırasında küçük parçacık efektleri kullanılmalı.
+
+## 2.3 Pterozor Yumurtası
+
+- Tarih öncesi canlı konseptine sahip olmalı.
+- Organik kabuk yapısı bulunmalı.
+- Çatlak animasyonları farklı yönlere yayılmalı.
+- Görsel tasarımı diğer yumurtalardan ayrışmalı.
+
+## 2.4 T-Rex Yumurtası
+
+- Daha güçlü ve dayanıklı görünmeli.
+- Kabuk üzerinde belirgin dokular bulunmalı.
+- Kırılma sırasında daha güçlü görsel geri bildirim verilmeli.
+- Dokunma animasyonu diğer yumurtalardan farklılaşmalı.
+
+## 2.5 Elephant Bird Egg
+
+- Büyük yumurta formuna sahip olmalı.
+- Kabuk üzerinde doğal ve organik dokular bulunmalı.
+- Animasyonlarında ağırlık hissi oluşturulmalı.
+- Kırılma parçaları yumurtanın boyutuna uygun olmalı.
+
+## 2.6 Anka Yumurtası
+
+- Ateş ve yeniden doğuş temasına sahip olmalı.
+- Kabuk üzerinde parlak detaylar bulunmalı.
+- Çatlaklardan ışık çıkmalı.
+- Kırılma sırasında parçacık ve ışık efektleri kullanılmalı.
+
+## 2.7 Ebabil Yumurtası
+
+- En değerli yumurta türü olarak tasarlanmalı.
+- Özel ve premium görsel tasarıma sahip olmalı.
+- Kabuk üzerinde kendine özgü desenler bulunmalı.
+- Kırılma animasyonu diğer yumurtalardan daha gösterişli olmalı.
+- Özel ses ve parçacık efektleri desteklenmeli.
+
+## 2.8 Görsel Tasarım Kuralları
+
+Her yumurta türü için ayrı asset kullanılmalıdır.
+
+Aynı yumurta modelinin yalnızca rengini değiştirerek 7 farklı yumurta oluşturulması kabul edilmemelidir.
+
+Her türün kendisine ait:
+- Ana model.
+- Kabuk dokusu.
+- Normal görünümü.
+- İlk çatlak görünümü.
+- Gelişmiş çatlak görünümü.
+- Kırılma animasyonu.
+- Parçacık efektleri.
+- Ses efektleri.
+
+bulunmalıdır.
+
+Asset bulunmuyorsa tasarımcı veya AI aracından gerçek oyun içerisinde kullanılabilecek görseller üretilmesi istenmelidir. Geçici olarak emoji veya standart ikon kullanılmamalıdır.
+
+---
+
+# 3. EGG DIFFICULTY TIERS
+
+Sistemde 6 zorluk kademesi bulunmalıdır.
+
+| Sıra | Kademe | Görsel yaklaşım |
+|---|---|---|
+| 1 | Bronz | Başlangıç |
+| 2 | Gümüş | Gelişmiş |
+| 3 | Altın | Değerli |
+| 4 | Elmas | İleri |
+| 5 | Nadir | Özel |
+| 6 | Yekta | En üst kademe |
+
+Her kademenin:
+- Kendine ait görsel işaretleri.
+- Kendine ait renk ve materyal detayları.
+- Kendine ait ilerleme gereksinimleri.
+- Dokunma sayısı yapılandırması.
+- Uygulanacak çatlama animasyonu.
+
+bulunmalıdır.
+
+Zorluk seviyesi yalnızca renk değişikliği olarak uygulanmamalıdır.
+
+## 3.1 Yumurta Türü ve Zorluk İlişkisi
+
+Yumurta türleri ve zorluk kademeleri iki ayrı sınıflandırmadır.
+
+7 yumurta türü ile 6 zorluk kademesi birbirine doğrudan eşitlenmemelidir.
+
+Örneğin, Ebabil her zaman Yekta veya Ornitorenk her zaman Bronz olmak zorunda değildir.
+
+Bu ilişkinin nasıl kurulacağı henüz kesinleştirilmediği için sistem yapılandırılabilir tasarlanmalıdır.
+
+İleride aşağıdaki kombinasyonların yönetilebilmesi gerekir:
+
+- Egg Type
+- Difficulty Tier
+- Required Tap Count
+- Visual Variant
+- Animation Profile
+- Unlock Requirement
+
+Bu eşleştirmeler backend tarafından yönetilebilmeli ve uygulamada önbelleğe alınmalıdır.
+
+---
+
+# 4. EGG INTERACTION — DOKUNMA MEKANİĞİ
+
+## 4.1 Genel Mekanik
+
+Oyuncu ekranın merkezinde bulunan yumurtaya dokunarak kırma işlemini gerçekleştirir.
+
+Her yumurtanın kendisine ait bir dokunma gereksinimi bulunur.
+
+Örneğin:
+
+- Gerekli dokunma: 5
+- Mevcut dokunma: 2
+- Kalan dokunma: 3
+
+Bu değerler yalnızca örnektir. Gerçek dokunma sayıları yumurta yapılandırmasından alınmalıdır.
+
+## 4.2 Tap Interaction
+
+Kullanıcı yumurtaya her dokunduğunda:
+
+1. Dokunma girdisi algılanır.
+2. Etkileşimin geçerli olup olmadığı kontrol edilir.
+3. Oyun state'i güncellenir.
+4. Yumurta animasyonu oynatılır.
+5. Çatlak seviyesi hesaplanır.
+6. İlerleme göstergesi güncellenir.
+7. Gerekli durumlarda haptic feedback çalıştırılır.
+
+Son dokunma gerekli sayıya ulaştığında yumurta kırılma animasyonu başlatılır.
+
+Dokunma işlemi devam ederken birden fazla callback'in aynı karede ilerlemeyi birden fazla artırması engellenmelidir.
+
+## 4.3 Tap Feedback
+
+Her dokunmada farklı geri bildirimler kullanılmalıdır.
+
+- Hafif scale animasyonu.
+- Kısa squash/stretch efekti.
+- Küçük kabuk parçacıkları.
+- Yumurta üzerinde kısa süreli titreşim.
+- Dokunma sayısına göre çatlak görünümünün değişmesi.
+
+Oyuncunun her dokunuşta yumurtanın ilerlediğini görmesi gerekir.
+
+## 4.4 Progress Indicator
+
+Yumurta üzerinde veya altında özel bir ilerleme göstergesi bulunmalıdır.
+
+Gösterilecek bilgiler:
+
+- Mevcut dokunma sayısı.
+- Gerekli dokunma sayısı.
+- Kalan dokunma sayısı.
+- Çatlama yüzdesi.
+
+Örnek:
+
+`3 / 8`
+
+İlerleme göstergesi her dokunmada animasyonlu biçimde güncellenmelidir.
+
+Standart LinearProgressIndicator yerine yumurta temasıyla uyumlu özel bir progress widget tercih edilmelidir.
+
+---
+
+# 5. CRACK SYSTEM — ÇATLAMA SİSTEMİ
+
+Yumurtanın tek dokunuşta doğrudan kırılması yerine kademeli çatlama sistemi kullanılmalıdır.
+
+## 5.1 Crack States
+
+### State 1 — Normal
+
+- Yumurta sağlamdır.
+- Çatlak bulunmaz.
+- Normal idle animasyonu çalışabilir.
+
+### State 2 — First Crack
+
+- İlk çatlaklar görünür.
+- Kabuk üzerinde küçük çizgiler oluşur.
+- Hafif ses efekti oynatılır.
+
+### State 3 — Multiple Cracks
+
+- Çatlak sayısı artar.
+- Çatlaklar farklı yönlere yayılır.
+- Yumurta daha belirgin tepki verir.
+
+### State 4 — Critical Crack
+
+- Yumurta kırılmaya yakın görünür.
+- Işık veya parçacık efekti kullanılabilir.
+- Ses seviyesi kontrollü artırılabilir.
+- Son dokunma öncesinde kısa bir görsel hazırlık yapılabilir.
+
+### State 5 — Breaking
+
+- Kırılma animasyonu başlar.
+- Kabuk parçaları ayrılır.
+- Yumurtanın içinden ışık veya özel efekt çıkar.
+- Kırılma animasyonu tamamlanır.
+
+### State 6 — Broken
+
+- Yumurta kırılmış durumdadır.
+- Tekrar dokunma kabul edilmez.
+- Soru sistemi tetiklenir.
+
+## 5.2 Crack Progress Calculation
+
+Çatlama yüzdesi dokunma ilerlemesinden hesaplanmalıdır.
+
+Formül:
+
+`crackProgress = currentTapCount / requiredTapCount`
+
+Yüzde 0-100 arasında sınırlandırılmalıdır.
+
+Çatlak aşamaları her yumurta için yapılandırılabilir olmalıdır.
+
+Her yumurtada aynı çatlak asset'i ve animasyon geçişi kullanılmamalıdır.
+
+---
+
+# 6. EGG ANIMATION SYSTEM
+
+## 6.1 Animation Requirements
+
+Yumurta animasyonları oyun kalitesinde hazırlanmalıdır.
+
+Kullanılacak teknolojiler:
+
+- Flame
+- Rive
+- flame_rive
+- flutter_animate
+- lottie
+- vector_math
+- vibration
+
+### Animation Types
+
+1. Idle Animation
+2. Tap Animation
+3. Hit Reaction
+4. Crack Animation
+5. Critical Crack Animation
+6. Breaking Animation
+7. Broken Animation
+8. Reward Reveal Transition
+
+## 6.2 Idle Animation
+
+Yumurta ekranda beklerken:
+
+- Hafif yukarı-aşağı hareket.
+- Düşük yoğunluklu dönme.
+- Kontrollü scale değişimi.
+- Gerektiğinde ışık efekti.
+
+Idle animasyonu dikkat dağıtacak kadar yoğun olmamalıdır.
+
+## 6.3 Tap Animation
+
+Her dokunmada:
+- Yumurtanın kısa süreli küçülmesi.
+- Normal ölçeğine geri dönmesi.
+- Hafif yön değişimi.
+- Kabuk çarpma sesi.
+
+## 6.4 Breaking Animation
+
+Kırılma işlemi sırasında:
+- Yumurta parçalarının ayrılması.
+- Parçaların farklı yönlere hareket etmesi.
+- Partikül sistemi.
+- Işık efekti.
+- Özel ses efekti.
+- Kamera hareketi veya hafif shake.
+
+Kamera shake yalnızca uygun oyun sahnesinde kullanılmalıdır.
+
+Animasyon bitmeden yeni soru ekrana yüklenmemelidir.
+
+## 6.5 Asset Requirements
+
+Her yumurta türü için animasyon asset'leri ayrı yapılandırılmalıdır.
+
+Özellikle:
+- Model/görsel.
+- Çatlak katmanları.
+- Kırılma parçaları.
+- Partikül efektleri.
+- Sesler.
+
+ayrı ayrı yönetilmelidir.
+
+Rive kullanılıyorsa state machine ile kontrol sağlanmalı ve Flutter tarafından tetiklenebilir input'lar tanımlanmalıdır.
+
+Flame kullanılıyorsa yumurta GameComponent olarak temsil edilebilir.
+
+Flame ile Rive aynı görsel katmanda kontrolsüz şekilde üst üste kullanılmamalıdır. Her animasyonun sahibi ve yaşam döngüsü açıkça tanımlanmalıdır.
+
+---
+
+# 7. 81 PROVINCES — 81 İL TEMALI YUMURTA
+
+Oyunun ilk 81 yumurtası Türkiye'nin 81 ilinden esinlenen konseptlere sahip olmalıdır.
+
+Her yumurta kendi iline ait görsel temayla tasarlanmalıdır.
+
+Örnek konseptler:
+
+| İl | Yumurta teması |
+|---|---|
+| Adana | Portakal ve tarım konsepti |
+| Adıyaman | Nemrut ve tarih konsepti |
+| Afyonkarahisar | Termal ve mermer konsepti |
+| Ağrı | Ağrı Dağı konsepti |
+| Amasya | Elma ve tarihi evler |
+| Ankara | Başkent ve Anıtkabir konsepti |
+| Antalya | Deniz ve turizm konsepti |
+| Bursa | Yeşil doğa ve tarihi mimari |
+| İstanbul | Tarihi yarımada ve boğaz |
+| İzmir | Ege ve deniz konsepti |
+| Kars | Kış ve tarihi yapılar |
+| Konya | Mevlana ve kültürel miras |
+| Trabzon | Karadeniz ve yayla konsepti |
+
+Tablodaki açıklamalar görsel tasarım için başlangıç örnekleridir.
+
+Bütün 81 il için ayrı konsept hazırlanmalıdır.
+
+## 7.1 Province Theme Requirements
+
+Her il yumurtasında:
+
+- İlin adı.
+- İl numarası/plaka kodu.
+- Temaya uygun yumurta deseni.
+- Özel renk paleti.
+- İl ile ilişkili görsel detaylar.
+- Gerekirse açılış animasyonu.
+- İlgili il için bilgi içeriği.
+
+bulunmalıdır.
+
+İl temaları yalnızca yumurtanın arka plan renginden ibaret olmamalıdır.
+
+Yumurtanın kabuğunun kendisine ait desenler ve görsel öğeler bulunmalıdır.
+
+## 7.2 Province Sequence
+
+İlk 81 yumurta plaka kodu sırasına göre ilerlemelidir.
+
+1. Adana
+2. Adıyaman
+3. Afyonkarahisar
+4. Ağrı
+5. Amasya
+6. Ankara
+7. Antalya
+8. Artvin
+9. Aydın
+10. Balıkesir
+11. Bilecik
+12. Bingöl
+13. Bitlis
+14. Bolu
+15. Burdur
+16. Bursa
+17. Çanakkale
+18. Çankırı
+19. Çorum
+20. Denizli
+21. Diyarbakır
+22. Edirne
+23. Elazığ
+24. Erzincan
+25. Erzurum
+26. Eskişehir
+27. Gaziantep
+28. Giresun
+29. Gümüşhane
+30. Hakkâri
+31. Hatay
+32. Isparta
+33. Mersin
+34. İstanbul
+35. İzmir
+36. Kars
+37. Kastamonu
+38. Kayseri
+39. Kırklareli
+40. Kırşehir
+41. Kocaeli
+42. Konya
+43. Kütahya
+44. Malatya
+45. Manisa
+46. Kahramanmaraş
+47. Mardin
+48. Muğla
+49. Muş
+50. Nevşehir
+51. Niğde
+52. Ordu
+53. Rize
+54. Sakarya
+55. Samsun
+56. Siirt
+57. Sinop
+58. Sivas
+59. Tekirdağ
+60. Tokat
+61. Trabzon
+62. Tunceli
+63. Şanlıurfa
+64. Uşak
+65. Van
+66. Yozgat
+67. Zonguldak
+68. Aksaray
+69. Bayburt
+70. Karaman
+71. Kırıkkale
+72. Batman
+73. Şırnak
+74. Bartın
+75. Ardahan
+76. Iğdır
+77. Yalova
+78. Karabük
+79. Kilis
+80. Osmaniye
+81. Düzce
+
+## 7.3 100 Egg Cycle
+
+Oyun 100 yumurtalık koleksiyon döngüleri şeklinde ilerlemelidir.
+
+- İlk 81 yumurta, 81 il konseptine sahip olmalı.
+- 82-100 arasındaki yumurtalar ayrı içerik tanımlarıyla yönetilebilmelidir.
+- Her 100 yumurtada yeni koleksiyon döngüsü başlamalı.
+- Sonraki döngüde 81 il teması tekrar kullanılabilmeli.
+- Önceki döngüdeki oyuncu ilerlemesi kaybolmamalı.
+- Her döngü ayrı koleksiyon kimliğine sahip olmalı.
+
+82-100 arasındaki temaların kesin içeriği ayrıca ürün yapılandırmasında belirlenmelidir. Bu alanlara otomatik olarak il veya hayali tema atanmamalıdır.
+
+---
+
+# 8. EGG SCREEN — EKRAN TASARIMI
+
+## 8.1 Genel Yerleşim
+
+Yumurta oyun ekranı aşağıdaki bileşenlere sahip olmalıdır.
+
+### Üst Alan
+
+- Oyuncu avatarı veya profil simgesi.
+- Elmas bakiyesi.
+- Koleksiyon ilerlemesi.
+- Ayarlar ve ses kontrolü.
+
+### Orta Alan
+
+- Aktif yumurta.
+- Yumurta türü.
+- Yumurta zorluk seviyesi.
+- İl teması.
+- Kırılma animasyonu.
+- Dokunma ilerlemesi.
+
+### Alt Alan
+
+- Dokunma yönlendirmesi.
+- Kalan dokunma sayısı.
+- Kısa oyun açıklaması.
+- Gerekli durumlarda özel aksiyonlar.
+
+Yumurta ekranın ana odak noktası olmalıdır.
+
+Ekranın büyük bölümünü aktif yumurta kaplamalıdır.
+
+## 8.2 Egg Information
+
+Aktif yumurtanın bilgileri gerektiğinde gösterilmelidir.
+
+- Egg Type.
+- Difficulty Tier.
+- Province Name.
+- Egg Number.
+- Collection Number.
+- Current Tap Count.
+- Required Tap Count.
+
+Bilgiler oyun atmosferini bozmayacak şekilde sunulmalıdır.
+
+## 8.3 Egg Transition
+
+Yeni yumurtaya geçerken:
+- Önceki yumurtanın kırılma animasyonu tamamlanmalı.
+- Önceki yumurta sahneden kaldırılmalı.
+- Yeni yumurta animasyonlu şekilde sahneye gelmeli.
+- Yeni yumurtanın bilgileri güncellenmeli.
+- Önceki yumurtanın dokunma state'i sıfırlanmalı.
+
+Ekran geçişlerinde ani görüntü değişimleri oluşmamalıdır.
+
+---
+
+# 9. EGG STATE MANAGEMENT
+
+Flutter Riverpod kullanılmalıdır.
+
+Yumurta state yönetimi UI kodundan bağımsız olmalıdır.
+
+Desteklenecek temel state'ler:
+
+- initial
+- loading
+- ready
+- tapping
+- cracking
+- criticalCrack
+- breaking
+- broken
+- questionLoading
+- completed
+- error
+
+State geçişleri kontrollü yapılmalıdır.
+
+Örneğin:
+
+`ready → tapping → cracking → breaking → broken → questionLoading`
+
+Bir yumurta kırıldıktan sonra tekrar dokunma kabul edilmemelidir.
+
+Aynı yumurtadan birden fazla soru üretilmesi engellenmelidir.
+
+Oyun ekranı kapanıp açıldığında devam eden yumurta state'i geri yüklenebilmelidir.
+
+---
+
+# 10. DATA MODEL & PERSISTENCE
+
+## 10.1 Egg Entity
+
+Yumurta domain entity'si aşağıdaki alanları desteklemelidir:
+
+- id
+- eggTypeId
+- difficultyTierId
+- provinceId
+- collectionId
+- sequenceNumber
+- requiredTapCount
+- currentTapCount
+- crackProgress
+- status
+- openedAt
+- brokenAt
+- completedAt
+
+Görsel asset bilgileri ve animasyon konfigürasyonu da ilgili domain modelinden veya asset yapılandırmasından erişilebilir olmalıdır.
+
+## 10.2 Collection Entity
+
+- collectionId
+- collectionNumber
+- totalEggCount
+- completedEggCount
+- startedAt
+- completedAt
+- rewardStatus
+
+## 10.3 Egg Configuration
+
+Yumurta türü ve kademesi için yapılandırma yönetimi bulunmalıdır.
+
+- Egg Type Definition.
+- Difficulty Tier Definition.
+- Tap Requirements.
+- Animation Configuration.
+- Visual Configuration.
+- Province Theme Mapping.
+- Unlock Conditions.
+
+Bu bilgiler gerektiğinde backend üzerinden güncellenebilmelidir.
+
+Çevrimdışı oyun için son geçerli yapılandırma Drift içerisinde saklanmalıdır.
+
+## 10.4 Local Database — Drift
+
+Drift üzerinde aşağıdaki bilgiler saklanmalıdır:
+
+- Aktif yumurta.
+- Dokunma sayısı.
+- Çatlama seviyesi.
+- Tamamlanan yumurtalar.
+- Koleksiyon ilerlemesi.
+- Bekleyen senkronizasyon işlemleri.
+- Son başarılı senkronizasyon zamanı.
+
+Kullanıcı uygulamayı kapatsa bile devam eden yumurtanın ilerlemesi kaybolmamalıdır.
+
+## 10.5 Cloud Firestore
+
+Firestore üzerinde kullanıcıya ait oyun ilerlemesi saklanmalıdır.
+
+- userId
+- activeCollectionId
+- currentEggId
+- totalEggsBroken
+- completedCollections
+- updatedAt
+- lastSyncAt
+
+Yüksek hacimli dokunma event'lerinin her birini Firestore'a ayrı belge olarak yazmak zorunlu değildir.
+
+İlerleme değişiklikleri kontrollü şekilde toplu senkronize edilmelidir.
+
+## 10.6 Backend Responsibility
+
+Dart backend aşağıdaki işlemleri yönetmelidir:
+
+- Yumurta yapılandırmasını sağlamak.
+- Koleksiyon ilerlemesini doğrulamak.
+- Yumurta kırılma işlemini doğrulamak.
+- İlgili soru oturumunu oluşturmak.
+- Tekrarlanan işlem taleplerini engellemek.
+- Kullanıcı ilerlemesini doğrulamak.
+- Gerekli ödül işlemlerini yönetmek.
+
+İstemci, sunucu tarafından doğrulanması gereken ilerleme ve ödül işlemlerinde tek başına yetkili kabul edilmemelidir.
+
+---
+
+# 11. OFFLINE SUPPORT & SYNCHRONIZATION
+
+Oyunun temel yumurta kırma mekaniği çevrimdışı çalışmalıdır.
+
+Bağlantı yokken:
+
+- Yumurta yapılandırması Drift üzerinden okunmalı.
+- Dokunma işlemleri yerel state üzerinden yürütülmeli.
+- Çatlama animasyonları çalışmalı.
+- Yumurta ilerlemesi yerel veritabanına kaydedilmeli.
+- Soru sistemi yerel soru havuzundan beslenmeli.
+- Bekleyen işlemler senkronizasyon kuyruğuna eklenmeli.
+
+İnternet bağlantısı geldiğinde:
+- Bekleyen işlemler gönderilmeli.
+- İşlemlerin tekrar gönderilmesi idempotency kontrolüyle yönetilmeli.
+- Sunucu ilerlemesiyle yerel ilerleme karşılaştırılmalı.
+- Çakışmalar belirlenmiş senkronizasyon politikasıyla çözülmeli.
+
+Bir kullanıcı uygulamayı zorla kapattığında bile son kayıtlı yumurta ilerlemesi korunmalıdır.
+
+---
+
+# 12. EGG AND PUZZLE INTEGRATION
+
+Yumurta kırıldığında Puzzle System tetiklenmelidir.
+
+İşlem sırası:
+
+1. Dokunma gereksinimi tamamlanır.
+2. Breaking animasyonu çalışır.
+3. Yumurta kırılmış duruma geçer.
+4. Egg System tamamlanma olayı üretir.
+5. Puzzle System soru oturumu oluşturur.
+6. Kullanıcının yaş kategorisi alınır.
+7. Uygun zorluk seviyesi belirlenir.
+8. Beş bulmaca türünden uygun olanı seçilir.
+9. Soru ekrana yüklenir.
+
+Bulmaca türleri:
+
+- Matematiksel işlemler.
+- Bilgi soruları ile kutu doldurma.
+- Wordle.
+- Karışık harfleri sıralama.
+- Şıklı sorular.
+
+Soru seçimi Egg UI içerisinde gerçekleştirilmemelidir.
+
+Puzzle System kendi domain ve application mantığına sahip olmalıdır.
+
+Yaş grubu, soru zorluğu ve altı yumurta kademesi arasındaki eşleştirme merkezi yapılandırmadan yönetilmelidir.
+
+Soru gösterilmeden önce yumurta kırılma animasyonu tamamlanmış olmalıdır.
+
+---
+
+# 13. AUDIO SYSTEM
+
+Yumurta etkileşimleri için özel ses efektleri hazırlanmalıdır.
+
+Ses kategorileri:
+
+- Egg Idle.
+- Egg Tap.
+- Egg Crack.
+- Egg Multiple Crack.
+- Egg Critical Crack.
+- Egg Breaking.
+- Egg Broken.
+- Egg Reveal.
+- Collection Completed.
+
+Kullanılacak paketler:
+
+- flame_audio
+- just_audio
+- flutter_soloud
+
+Sesler merkezi Audio Service üzerinden yönetilmelidir.
+
+Kurallar:
+
+- Aynı sesin kontrolsüz biçimde üst üste çalması önlenmeli.
+- Ses seviyesi kullanıcı ayarlarına bağlı olmalı.
+- Sessiz mod desteklenmeli.
+- Çocuk kullanıcıları rahatsız edecek ani yüksek sesler kullanılmamalı.
+- Animasyon ve ses senkronizasyonu korunmalı.
+
+---
+
+# 14. PERFORMANCE REQUIREMENTS
+
+- 60 FPS hedeflenmeli.
+- Animasyonlar jank oluşturmamalı.
+- Asset'ler uygun çözünürlükte hazırlanmalı.
+- Gereksiz büyük görseller bellekte tutulmamalı.
+- Yumurta geçişlerinde eski asset'ler kontrollü temizlenmeli.
+- Flame GameComponent yaşam döngüsü doğru yönetilmeli.
+- Sürekli çalışan gereksiz animation controller bulunmamalı.
+- Parçacık sayısı mobil cihazlara göre sınırlandırılmalı.
+- Aynı anda gereksiz Rive ve Flame sahneleri çalıştırılmamalı.
+- Uygulama arka plana alındığında oyun animasyonları duraklatılmalı.
+
+---
+
+# 15. ACCESSIBILITY
+
+- Yumurta dokunma alanı yeterince büyük olmalı.
+- Dokunma ilerlemesi görsel olarak anlaşılmalı.
+- Yalnızca renk değişimiyle çatlak durumu belirtilmemeli.
+- Sesli yönlendirme desteklenmeli.
+- Animasyonları azaltma seçeneği bulunmalı.
+- Ekran okuyucular için yumurta durumu açıklanmalı.
+- Dokunma ve ilerleme sesleri kapatılabilmeli.
+
+Özellikle 0-7 yaş grubunda görsel geri bildirim ve sesli yönlendirme birlikte kullanılmalıdır.
+
+---
+
+# 16. TEST REQUIREMENTS
+
+## Unit Tests
+
+- Yumurta dokunma sayısı.
+- Gerekli dokunma sayısının hesaplanması.
+- Çatlama yüzdesi.
+- Yumurta state geçişleri.
+- Kırılmış yumurtaya tekrar dokunma engeli.
+- Koleksiyon ilerlemesi.
+- Yumurta numarası hesaplama.
+- 100 yumurtalık döngü kontrolü.
+- Senkronizasyon idempotency kontrolü.
+
+## Widget Tests
+
+- Yumurta görünümü.
+- Dokunma animasyonu.
+- Çatlak görünümü.
+- Progress indicator.
+- Loading state.
+- Error state.
+- Farklı yumurta türlerinin görünümü.
+- Responsive tasarım.
+
+## Flame Tests
+
+- Egg GameComponent oluşturulması.
+- Tap event işlenmesi.
+- Animation state geçişi.
+- Breaking animasyonu.
+- Component lifecycle.
+- Scene disposal.
+
+## Golden Tests
+
+7 yumurta türünün normal görünümü ayrı ayrı doğrulanmalıdır.
+
+6 zorluk kademesinin görsel durumları test edilmelidir.
+
+Çatlak ve kırılmış yumurta görünümleri için de golden test oluşturulmalıdır.
+
+## Integration Tests
+
+- Yumurta başlatma.
+- Dokunarak çatlatma.
+- Yumurtayı kırma.
+- Soru sisteminin tetiklenmesi.
+- Uygulamayı kapatıp yeniden açma.
+- Çevrimdışı ilerleme.
+- İnternet gelince senkronizasyon.
+- 81 il tamamlanması.
+- 100 yumurta tamamlanması.
+- Yeni koleksiyona geçiş.
+
+---
+
+# 17. KULLANILACAK PAKETLER
+
+| Paket | Kullanım amacı |
+|---|---|
+| flame | Yumurta oyun sahnesi ve oyun bileşenleri |
+| flame_rive | Flame ile Rive animasyon entegrasyonu |
+| rive | Yumurta state machine animasyonları |
+| flutter_animate | Flutter UI geçiş ve mikro animasyonları |
+| lottie | Özel kırılma ve parçacık animasyonları |
+| vector_math | 2D/3D matematiksel dönüşümler |
+| flame_audio | Oyun içi ses efektleri |
+| just_audio | Merkezi ses oynatma |
+| flutter_soloud | Düşük gecikmeli oyun sesleri |
+| vibration | Haptic feedback |
+| flutter_riverpod | Yumurta state yönetimi |
+| drift | Yerel oyun ilerlemesi |
+| cloud_firestore | Bulut ilerleme senkronizasyonu |
+| connectivity_plus | Bağlantı durumunun takip edilmesi |
+| cached_network_image | Uzaktan yüklenen yumurta görselleri |
+| logger | Oyun olaylarının loglanması |
+| sentry_flutter | Hata ve performans takibi |
+| flutter_test | Widget testleri |
+| mocktail | Mock repository ve servisler |
+
+Her paket yalnızca ilgili sorumluluk için kullanılmalıdır. Aynı animasyonun birden fazla motorla gereksiz yere oluşturulması engellenmelidir.
+
+---
+
+# 18. DEVELOPMENT RULES
+
+- Clean Architecture kurallarına uyulmalı.
+- Egg UI, Egg Domain ve Egg Data sorumlulukları ayrılmalı.
+- Yumurta iş kuralları Flutter widget'larına yazılmamalı.
+- Riverpod state yönetiminde kullanılmalı.
+- Flame yalnızca oyun sahnesi ve oyun etkileşimlerinde kullanılmalı.
+- Rive animasyonları state machine üzerinden yönetilmeli.
+- Yumurta türleri enum veya yapılandırılmış domain tanımlarıyla yönetilmeli.
+- Görsel asset yolları merkezi yönetilmeli.
+- Dokunma sayıları hardcoded yazılmamalı.
+- Yumurta yapılandırması backend tarafından güncellenebilir olmalı.
+- Drift çevrimdışı ilerlemeyi korumalı.
+- Firestore senkronizasyonunda veri kaybı önlenmeli.
+- Ödül ve bakiye işlemleri backend tarafından doğrulanmalı.
+- Test edilebilir repository ve use case yapısı kurulmalı.
+
+---
+
+# 19. ACCEPTANCE CRITERIA
+
+- [ ] 7 farklı yumurta türü oluşturuldu.
+- [ ] 6 zorluk kademesi destekleniyor.
+- [ ] Her yumurtanın dokunma sayısı bağımsız yapılandırılıyor.
+- [ ] Dokunma animasyonu çalışıyor.
+- [ ] Kademeli çatlama sistemi çalışıyor.
+- [ ] Kırılma animasyonu tamamlandı.
+- [ ] Haptic feedback çalışıyor.
+- [ ] Ses sistemi entegre edildi.
+- [ ] Yumurta ekranı responsive çalışıyor.
+- [ ] 81 il teması tanımlandı.
+- [ ] İlk 81 yumurta doğru il sırasını takip ediyor.
+- [ ] 100 yumurtalık koleksiyon yapısı çalışıyor.
+- [ ] Yumurta kırıldığında soru sistemi tetikleniyor.
+- [ ] Yumurta ilerlemesi Drift üzerinde saklanıyor.
+- [ ] Firestore senkronizasyonu çalışıyor.
+- [ ] Çevrimdışı oyun destekleniyor.
+- [ ] Uygulama yeniden başlatıldığında ilerleme korunuyor.
+- [ ] Duplicate tap ve duplicate completion engelleniyor.
+- [ ] Unit, Widget, Golden ve Integration testleri başarılı.
+
+**SONUÇ:** Egg System, basit bir yumurta görselinden ibaret olmamalıdır. Oyun ilerlemesini yöneten, animasyonları bağımsız çalışan, çevrimdışı destekli ve Puzzle System ile haberleşen tam teşekküllü bir oyun modülü olarak geliştirilmelidir.

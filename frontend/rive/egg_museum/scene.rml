@@ -1,0 +1,53 @@
+<Rive version="1" kind="fragment">
+<Artboard width="240" height="240" name="ornitorenk" id="0:1000">
+<Image x="120" y="97" assetId="0:100" name="Egg" id="0:1001"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1002"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1003"><KeyedObject objectId="0:1001"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="dragon" id="0:1010">
+<Image x="120" y="97" assetId="0:101" name="Egg" id="0:1011"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1012"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1013"><KeyedObject objectId="0:1011"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="dragon2" id="0:1020">
+<Image x="120" y="97" assetId="0:102" name="Egg" id="0:1021"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1022"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1023"><KeyedObject objectId="0:1021"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="prex" id="0:1030">
+<Image x="120" y="97" assetId="0:103" name="Egg" id="0:1031"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1032"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1033"><KeyedObject objectId="0:1031"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="trex" id="0:1040">
+<Image x="120" y="97" assetId="0:104" name="Egg" id="0:1041"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1042"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1043"><KeyedObject objectId="0:1041"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="elephantbird" id="0:1050">
+<Image x="120" y="97" assetId="0:105" name="Egg" id="0:1051"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1052"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1053"><KeyedObject objectId="0:1051"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="anka" id="0:1060">
+<Image x="120" y="97" assetId="0:106" name="Egg" id="0:1061"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1062"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1063"><KeyedObject objectId="0:1061"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="anka2" id="0:1070">
+<Image x="120" y="97" assetId="0:107" name="Egg" id="0:1071"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1072"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1073"><KeyedObject objectId="0:1071"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="ebabil" id="0:1080">
+<Image x="120" y="97" assetId="0:108" name="Egg" id="0:1081"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1082"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1083"><KeyedObject objectId="0:1081"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<Artboard width="240" height="240" name="ebabil2" id="0:1090">
+<Image x="120" y="97" assetId="0:109" name="Egg" id="0:1091"/>
+<Image x="120" y="120" assetId="0:99" name="Glass" id="0:1092"/>
+<LinearAnimation loopValue="loop" duration="150" name="idle" id="0:1093"><KeyedObject objectId="0:1091"><KeyedProperty propertyKey="14"><KeyFrameDouble frame="0" value="97" interpolationType="linear"/><KeyFrameDouble frame="75" value="92" interpolationType="linear"/><KeyFrameDouble frame="150" value="97" interpolationType="linear"/></KeyedProperty></KeyedObject></LinearAnimation></Artboard>
+<ImageAsset file="ornitorenk.png" name="ornitorenk" id="0:100"/>
+<ImageAsset file="dragon.png" name="dragon" id="0:101"/>
+<ImageAsset file="dragon2.png" name="dragon2" id="0:102"/>
+<ImageAsset file="prex.png" name="prex" id="0:103"/>
+<ImageAsset file="trex.png" name="trex" id="0:104"/>
+<ImageAsset file="elephantbird.png" name="elephantbird" id="0:105"/>
+<ImageAsset file="anka.png" name="anka" id="0:106"/>
+<ImageAsset file="anka2.png" name="anka2" id="0:107"/>
+<ImageAsset file="ebabil.png" name="ebabil" id="0:108"/>
+<ImageAsset file="ebabil2.png" name="ebabil2" id="0:109"/>
+<ImageAsset file="dome.png" name="Glass" id="0:99"/>
+</Rive>

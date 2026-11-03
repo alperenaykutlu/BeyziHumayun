@@ -1,0 +1,1466 @@
+# BACKEND SYSTEM — MASTER ARCHITECTURE SPECIFICATION
+
+## 1. PROJECT ARCHITECTURE
+
+Backend, Flutter mobil uygulamasından tamamen bağımsız çalışan bir Dart sunucu uygulaması olarak geliştirilmelidir.
+
+Temel mimari:
+
+- Modular Monolith.
+- Clean Architecture.
+- Domain-Driven Design.
+- Repository Pattern.
+- Use Case Pattern.
+- Event-Driven Architecture.
+- Saga Pattern.
+- Transactional Outbox / Inbox.
+- CQRS yaklaşımı.
+- Offline First Synchronization.
+
+Başlangıçta mikroservis mimarisi kullanılmayacaktır.
+
+Bunun yerine tek bir Dart backend uygulaması içerisinde bağımsız domain modülleri bulunacaktır.
+
+Her modül:
+- Kendi iş kurallarına.
+- Kendi entity yapılarına.
+- Kendi repository sözleşmelerine.
+- Kendi use case'lerine.
+- Kendi event tanımlarına.
+- Kendi testlerine.
+
+sahip olmalıdır.
+
+Modüller birbirlerinin veritabanı işlemlerini doğrudan yönetmemelidir.
+
+Modüller arası iletişim application service, domain event ve tanımlı interface'ler üzerinden gerçekleştirilmelidir.
+
+**Veritabanı kararı: PostgreSQL veya başka bir SQL veritabanı kullanılmayacaktır. Cloud Firestore tek kalıcı backend veritabanıdır.**
+
+---
+
+# 2. BACKEND TECHNOLOGY STACK
+
+| Sorumluluk | Teknoloji |
+|---|---|
+| Backend dili | Dart |
+| Backend SDK | Firebase Admin Dart SDK |
+| Ana veritabanı | Cloud Firestore |
+| API Server | Shelf / Shelf Router |
+| Authentication | Firebase Authentication |
+| ID Token Verification | Firebase Admin SDK |
+| API Communication | REST API |
+| HTTP Client | Dio / Retrofit (Flutter tarafı) |
+| Serialization | JSON Serializable |
+| Dependency Injection | Constructor Injection / GetIt |
+| Cache | Redis |
+| Rate Limiting | Redis |
+| Background Workers | Dart Worker Processes |
+| Job Scheduling | Cloud Scheduler |
+| Task Dispatch | Cloud Tasks / Pub/Sub gerektiğinde |
+| Hosting | Google Cloud Run |
+| Monitoring | Sentry / Logger / OpenTelemetry |
+| Payment | PayTR / Google Play / Apple |
+| Local Database | Drift |
+| Mobile State Management | Riverpod |
+
+Backend ve mobil uygulama aynı domain modellerini paylaşabilecek şekilde tasarlanabilir. Ancak Flutter widget'ları backend katmanına taşınmamalıdır.
+
+Backend kendi bağımsız dependency yapısına sahip olmalıdır.
+
+## 2.1 Dart Firebase Admin SDK
+
+Dart backend için:
+
+- `firebase_admin_sdk`
+- `google_cloud_firestore`
+
+paketleri kullanılmalıdır.
+
+Önemli teknik not:
+
+Firebase'in Dart Admin SDK desteği hâlen deneysel olarak işaretlenmiştir. Güncel dokümantasyonda Dart SDK 3.9 veya üstü gerekliliği belirtilmektedir.
+
+Bu nedenle:
+- SDK sürümü sabitlenmeli.
+- Authentication entegrasyonu test edilmeli.
+- Firestore transaction işlemleri test edilmeli.
+- Production öncesinde servis uyumluluğu doğrulanmalı.
+- SDK güncellemeleri kontrolsüz yapılmamalıdır.
+
+Backend paketleriyle Flutter tarafındaki `cloud_firestore` paketi birbirine karıştırılmamalıdır.
+
+---
+
+# 3. BACKEND HOSTING & DEPLOYMENT
+
+## 3.1 Hosting
+
+Dart backend Google Cloud Run üzerinde çalışmalıdır.
+
+Cloud Run:
+- HTTP API sunucusunu çalıştırır.
+- Otomatik instance ölçeklendirmesi sağlar.
+- Birden fazla backend instance çalıştırabilir.
+- Worker servislerinin bağımsız ölçeklendirilmesini destekler.
+- Ortam değişkenleri ve Secret Manager ile entegre olabilir.
+
+Backend içerisinde kullanıcı isteklerini karşılayan API Server bulunmalıdır.
+
+Uzun süren işlemler HTTP request içerisinde bekletilmemelidir.
+
+Örneğin:
+- Ödeme reconciliation.
+- Sipariş hazırlama.
+- Firestore toplu senkronizasyonu.
+- Bildirim gönderimi.
+- Saga compensation.
+- Büyük veri işlemleri.
+
+ayrı Worker süreçlerinde gerçekleştirilmelidir.
+
+## 3.2 Environment Separation
+
+Üç ayrı ortam oluşturulmalıdır:
+
+### Development
+- Test Firebase projesi.
+- Firestore Emulator.
+- Test ödeme sağlayıcıları.
+- Debug logging.
+
+### Staging
+- Production benzeri yapı.
+- Gerçek veri içermeyen test hesapları.
+- PayTR sandbox.
+- Google Play test satın alımları.
+- Integration testleri.
+
+### Production
+- Gerçek Firebase projesi.
+- Gerçek ödeme sağlayıcıları.
+- Kısıtlanmış IAM yetkileri.
+- Production monitoring.
+- Backup ve recovery yapılandırması.
+
+Development ve Production aynı Firestore veritabanını kullanmamalıdır.
+
+---
+
+# 4. CLEAN ARCHITECTURE
+
+Backend aşağıdaki dört temel mimari katmandan oluşmalıdır.
+
+## 4.1 Presentation Layer
+
+HTTP isteklerini karşılayan katmandır.
+
+Sorumlulukları:
+
+- API endpoint'leri.
+- Request parsing.
+- Response serialization.
+- Authentication middleware.
+- Authorization middleware.
+- Rate limiting middleware.
+- Request validation.
+- Global exception handling.
+- Correlation ID oluşturma.
+
+Bu katmanda oyun iş kuralları bulunmamalıdır.
+
+## 4.2 Application Layer
+
+Sistem işlemlerini koordine eder.
+
+Sorumlulukları:
+
+- Use Case'ler.
+- Application Services.
+- Command Handler.
+- Query Handler.
+- Saga Orchestrator.
+- Domain Event Dispatch.
+- Transaction Coordination.
+- Idempotency Management.
+
+Örnek:
+
+Create Toy Order UseCase.
+
+1. Kullanıcı doğrulanır.
+2. Ürün bilgisi alınır.
+3. Stok kontrol edilir.
+4. Ödül veya ödeme koşulu kontrol edilir.
+5. Sipariş oluşturulur.
+6. Gerekli event kaydı yazılır.
+7. Sonuç döndürülür.
+
+## 4.3 Domain Layer
+
+İş kurallarının bulunduğu katmandır.
+
+Örnek domain'ler:
+
+- User.
+- Player.
+- Egg.
+- Puzzle.
+- Diamond.
+- Toy.
+- Reward.
+- Order.
+- Payment.
+- Subscription.
+- Advertisement.
+- Privacy.
+
+Domain katmanı:
+- Flutter'a bağımlı olmamalı.
+- Firebase SDK'ya bağımlı olmamalı.
+- HTTP request bilmemeli.
+- UI state bilmemeli.
+
+Repository interface'leri ve business rule'lar burada tanımlanmalıdır.
+
+## 4.4 Infrastructure Layer
+
+Dış sistemlerle iletişimi sağlar.
+
+Sorumlulukları:
+
+- Firestore Repository Implementations.
+- Redis Adapter.
+- PayTR Adapter.
+- Google Play Verification Adapter.
+- Apple Purchase Verification Adapter.
+- Firebase Authentication Adapter.
+- Logger.
+- Sentry.
+- Worker Implementations.
+- External API Clients.
+
+Infrastructure katmanı domain interface'lerini implemente etmelidir.
+
+---
+
+# 5. DOMAIN MODULES
+
+Backend aşağıdaki bağımsız modüllerden oluşmalıdır.
+
+## 5.1 Identity & Authentication
+
+Firebase Authentication kullanıcı kimlik doğrulamasını sağlar.
+
+Sorumlulukları:
+
+- Google Sign-In doğrulaması.
+- Firebase UID yönetimi.
+- Access Token doğrulaması.
+- Oturum kontrolü.
+- Token expiration kontrolü.
+- Kullanıcı hesabı.
+- RBAC.
+- Hesap kapatma.
+- Hesap silme.
+
+Flutter tarafından gönderilen Firebase ID Token backend'de doğrulanmalıdır.
+
+Kullanıcı ID'si request body içerisinden güvenilir kabul edilmemelidir.
+
+Backend, kimlik doğrulanmış token içerisinden UID elde etmelidir.
+
+Her kullanıcı isteği ilgili yetkilendirme kontrollerinden geçirilmelidir.
+
+## 5.2 Player Management
+
+Oyuncunun oyun profili yönetilir.
+
+- Yaş kategorisi.
+- Kullanıcı adı.
+- Avatar.
+- Oyuncak tercihleri.
+- Kayıt tarihi.
+- Premium durumu.
+- Oyuncu ilerlemesi.
+- Kullanıcı ayarları.
+
+## 5.3 Egg Management
+
+- 7 yumurta türü.
+- 6 zorluk kademesi.
+- Dokunma gereksinimleri.
+- Çatlama aşamaları.
+- Yumurta tamamlama.
+- 81 il koleksiyonu.
+- 100 yumurtalık döngüler.
+
+Yumurta ilerlemesi sunucu tarafında doğrulanmalıdır.
+
+## 5.4 Puzzle Management
+
+- Soru havuzu.
+- Yaşa uygun sorular.
+- Zorluk seviyeleri.
+- Matematik soruları.
+- Kutu doldurma.
+- Wordle.
+- Karışık harf.
+- Şıklı sorular.
+- Soru oturumu.
+- Cevap doğrulama.
+
+Soru içeriklerinin yerel kopyası Drift üzerinde tutulabilir.
+
+## 5.5 Diamond Management
+
+- Başlangıç 25 elmas.
+- Elmas kazanma.
+- Elmas harcama.
+- 3 elmasla geri dönme.
+- Satın alınan elmaslar.
+- Ödül reklamından kazanılan 5 elmas.
+- Elmas transaction geçmişi.
+
+Bütün bakiye güncellemeleri backend tarafından yönetilmelidir.
+
+## 5.6 Toy Management
+
+- 10 raf.
+- 100 oyuncak alanı.
+- 1.000 oyuncak.
+- Her alanda 10 oyuncak.
+- Alan kilidi açma.
+- Stok.
+- Ürün fiyatı.
+- Ürün katalog bilgileri.
+- Oyuncak detayları.
+
+## 5.7 Reward Management
+
+- Her 10 yumurtada alan açma.
+- Her 100 yumurtada ücretsiz oyuncak hakkı.
+- Ödül hakkı kontrolü.
+- Ödül hakkı rezerve etme.
+- Ücretsiz oyuncak siparişi.
+- Ödül iadesi ve telafi.
+
+Ödül hakkı istemci tarafından oluşturulmamalıdır.
+
+## 5.8 Order Management
+
+- Sipariş oluşturma.
+- Teslimat adresi.
+- Harita koordinatları.
+- Ürün snapshot.
+- Sipariş durumu.
+- Kargo durumu.
+- İptal.
+- İade.
+- Sipariş geçmişi.
+
+## 5.9 Payment Management
+
+- PayTR.
+- Google Play Billing.
+- Apple IAP.
+- Payment State Machine.
+- Saga.
+- Compensation.
+- Outbox / Inbox.
+- Reconciliation.
+- Idempotency.
+- Rate Limiting.
+- Bulkhead.
+- Circuit Breaker.
+
+Bu modülün kritik işlemleri yalnızca backend üzerinden yapılmalıdır.
+
+## 5.10 Advertisement Management
+
+- Rewarded Ads.
+- Interstitial Ads.
+- Banner Ads.
+- Reklam sıklığı.
+- Premium kontrolü.
+- Reward doğrulama.
+- 5 elmas ödül yönetimi.
+
+## 5.11 Subscription Management
+
+- Aylık Premium.
+- Yıllık Premium.
+- Abonelik durumu.
+- Yenileme.
+- İptal.
+- Expiration.
+- Restore Purchase.
+- Server-side verification.
+
+## 5.12 Privacy Management
+
+- KVKK Aydınlatma Metni.
+- Açık Rıza.
+- Ebeveyn onayı.
+- Veri silme.
+- Veri indirme.
+- Veri düzeltme.
+- Veri saklama.
+- Veri aktarımı.
+
+## 5.13 Notification Management
+
+- Sistem bildirimleri.
+- Ödül bildirimleri.
+- Oyuncak alanı açılma.
+- Sipariş durumu.
+- Kargo durumu.
+- Kullanıcı tercihleri.
+
+## 5.14 Analytics & Monitoring
+
+- Oyun süresi.
+- Giriş sıklığı.
+- Oyun ilerlemesi.
+- Reklam performansı.
+- Satın alma analizi.
+- Hata izleme.
+- API performansı.
+
+Kişisel veriler gereksiz yere analitik event'lerine eklenmemelidir.
+
+---
+
+# 6. FIRESTORE DATABASE ARCHITECTURE
+
+Cloud Firestore NoSQL document database olarak kullanılmalıdır.
+
+İlişkisel veritabanındaki tablo ve JOIN yaklaşımı birebir uygulanmamalıdır.
+
+Her veri kendi koleksiyon ve doküman yapısına göre tasarlanmalıdır.
+
+Veriler gerektiğinde denormalize edilmelidir.
+
+## 6.1 User Data
+
+`users/{userId}`
+
+Kullanıcı ana profil bilgileri.
+
+Alt koleksiyonlar:
+
+- `users/{userId}/settings`
+- `users/{userId}/addresses`
+- `users/{userId}/gameProgress`
+- `users/{userId}/eggCompletions`
+- `users/{userId}/diamondLedger`
+- `users/{userId}/rewardClaims`
+- `users/{userId}/orders`
+- `users/{userId}/notifications`
+- `users/{userId}/privacyRequests`
+
+Kullanıcıya ait veriler kullanıcı kimliği ile ilişkilendirilmelidir.
+
+## 6.2 Game Data
+
+- `eggTypes/{eggTypeId}`
+- `difficultyTiers/{tierId}`
+- `eggConfigurations/{eggId}`
+- `collections/{collectionId}`
+- `provinces/{provinceId}`
+- `puzzleQuestions/{questionId}`
+- `puzzleSessions/{sessionId}`
+
+Büyük soru havuzları tek belge içerisinde tutulmamalıdır.
+
+Her soru ayrı belge veya uygun büyüklükte içerik paketi olarak yönetilmelidir.
+
+## 6.3 Toy Catalog
+
+- `toyShelves/{shelfId}`
+- `toyAreas/{areaId}`
+- `toys/{toyId}`
+- `inventory/{toyId}`
+
+1.000 oyuncak için 1.000 ayrı ürün dokümanı oluşturulmalıdır.
+
+Bütün ürünleri tek Firestore dokümanında saklamak doğru değildir.
+
+Raf ve oyuncak alanları ürünlerden bağımsız yönetilmelidir.
+
+## 6.4 Payment Data
+
+- `payments/{paymentId}`
+- `paymentAttempts/{attemptId}`
+- `paymentInbox/{eventId}`
+- `paymentSagas/{sagaId}`
+- `paymentReconciliations/{reconciliationId}`
+- `paymentRefunds/{refundId}`
+
+Ödeme kayıtları kullanıcı erişimine açık genel koleksiyonlar gibi yönetilmemelidir.
+
+## 6.5 Diamond Data
+
+- `users/{userId}/diamondLedger/{transactionId}`
+- `users/{userId}/wallet/current`
+
+Her elmas işlemi ayrı ledger dokümanı olarak tutulmalıdır.
+
+Ledger kayıtları geçmiş işlem geçmişini korumalıdır.
+
+Bakiye ve ledger aynı Firestore transaction içerisinde güncellenmelidir.
+
+## 6.6 Order Data
+
+- `users/{userId}/orders/{orderId}`
+- `orders/{orderId}`
+- `orders/{orderId}/timeline/{eventId}`
+
+Siparişin merkezi kaydı, kullanıcı erişim modeli ve sorgulama ihtiyacına göre tasarlanmalıdır.
+
+Sipariş oluşturulduğu zamanki:
+- Ürün adı.
+- Ürün fiyatı.
+- Adres.
+- Alıcı.
+- Teslimat koordinatları.
+
+snapshot olarak korunmalıdır.
+
+## 6.7 System Data
+
+- `systemConfig/{configId}`
+- `remoteConfig/{configId}`
+- `outbox/{eventId}`
+- `inbox/{eventId}`
+- `adminAuditLogs/{logId}`
+- `backgroundJobs/{jobId}`
+- `idempotencyRecords/{key}`
+
+Outbox, Inbox, Saga ve idempotency kayıtları kalıcı olarak saklanmalıdır.
+
+---
+
+# 7. FIRESTORE TRANSACTION MANAGEMENT
+
+Firestore üzerinde transaction kullanılmalıdır.
+
+Özellikle aşağıdaki işlemler atomik olarak yönetilmelidir:
+
+- Elmas bakiyesi artırma.
+- Elmas bakiyesi azaltma.
+- Ledger oluşturma.
+- Ödül hakkı kullanma.
+- Oyuncak alanı açma.
+- Sipariş oluşturma.
+- Stok rezervasyonu.
+- Ödeme state güncelleme.
+- Entitlement oluşturma.
+- Saga state güncelleme.
+- Outbox event oluşturma.
+
+## 7.1 Diamond Transaction Example
+
+Kullanıcı 5 elmas kazandığında:
+
+1. Kullanıcının wallet dokümanı okunur.
+2. Ödül transaction ID kontrol edilir.
+3. İşlem daha önce yapılmışsa tekrar uygulanmaz.
+4. Wallet bakiyesi güncellenir.
+5. Diamond Ledger kaydı oluşturulur.
+6. Gerekli event kaydı oluşturulur.
+7. Transaction tamamlanır.
+
+Bütün işlemler tek Firestore transaction içerisinde yapılmalıdır.
+
+## 7.2 Important Transaction Rules
+
+- Transaction içerisindeki okumalar yazmalardan önce yapılmalıdır.
+- Transaction fonksiyonunun birden fazla kez çalışabileceği kabul edilmelidir.
+- Dış API çağrıları transaction içerisinde yapılmamalıdır.
+- PayTR ve Google Play istekleri transaction dışında gerçekleştirilmelidir.
+- Transaction hata verdiğinde kısmi yazım kalmamalıdır.
+- Her işlem idempotent olmalıdır.
+
+Firestore transaction'ları atomiktir ancak dış ödeme sağlayıcısı ile aynı transaction kapsamına girmez.
+
+Bu nedenle Saga Pattern kullanılmaya devam edilmelidir.
+
+## 7.3 Firestore Contention
+
+Bütün kullanıcıların aynı dokümanı sürekli güncellemesi engellenmelidir.
+
+Özellikle:
+- Global oyun sayacı.
+- Global elmas sayacı.
+- Tek bir stok dokümanı.
+- Tek bir reklam sayaç dokümanı.
+
+gibi aşırı yoğun yazma noktaları oluşturulmamalıdır.
+
+Kullanıcı bazlı veya ürün bazlı belgeler ayrılmalıdır.
+
+Gerekli durumlarda sharding uygulanmalıdır.
+
+---
+
+# 8. EVENT-DRIVEN ARCHITECTURE
+
+Modüller arasındaki süreçler event üzerinden haberleşmelidir.
+
+Örnek event'ler:
+
+- PlayerRegistered.
+- EggBroken.
+- PuzzleCompleted.
+- CollectionCompleted.
+- ToyAreaUnlocked.
+- DiamondCredited.
+- DiamondDebited.
+- RewardClaimCreated.
+- PaymentVerified.
+- PaymentFailed.
+- OrderCreated.
+- OrderShipped.
+- OrderDelivered.
+- RefundCompleted.
+- SubscriptionActivated.
+- SubscriptionExpired.
+
+Event'ler benzersiz kimlik taşımalıdır.
+
+Aynı event tekrar işlendiğinde ikinci kez iş etkisi oluşturmamalıdır.
+
+## 8.1 Transactional Outbox
+
+İş verisi ile event kaydı aynı Firestore transaction içerisinde oluşturulmalıdır.
+
+Örnek:
+
+- Payment captured.
+- Diamond ledger.
+- Wallet update.
+- Outbox event.
+
+Bu kayıtlar aynı transaction içerisinde commit edilmelidir.
+
+Worker Outbox belgelerini okuyarak ilgili işlemleri devam ettirmelidir.
+
+## 8.2 Inbox
+
+Dış sistemlerden gelen bildirimler önce kalıcı inbox belgelerine yazılmalıdır.
+
+Özellikle:
+- PayTR callback.
+- Google Play RTDN.
+- Apple server notifications.
+
+tekrar geldiğinde aynı işlemin ikinci kez uygulanması engellenmelidir.
+
+## 8.3 Worker Management
+
+Worker'lar:
+- Pending event'leri bulmalı.
+- İşlem için geçici lease almalı.
+- Event'i işlemeli.
+- Başarı durumunu kaydetmeli.
+- Hata halinde retry uygulamalı.
+- Gerekirse Dead Letter durumuna geçirmelidir.
+
+Worker bir event'i işledikten sonra işaretleyemeden çökerse aynı event yeniden gelebilir.
+
+Bu nedenle bütün worker işlemleri idempotent olmalıdır.
+
+---
+
+# 9. SAGA PATTERN — FIRESTORE IMPLEMENTATION
+
+Saga Pattern Firestore üzerinde kalıcı state dokümanlarıyla uygulanmalıdır.
+
+Her Saga için ayrı doküman bulunmalıdır.
+
+Örnek:
+
+`paymentSagas/{sagaId}`
+
+Alanlar:
+
+- sagaId
+- aggregateId
+- sagaType
+- currentStep
+- sagaStatus
+- retryCount
+- compensationStatus
+- lastError
+- startedAt
+- updatedAt
+- completedAt
+
+## 9.1 Payment Saga
+
+Örnek akış:
+
+1. Payment oluşturulur.
+2. Payment Saga kaydı oluşturulur.
+3. Provider ödeme işlemi başlatılır.
+4. Provider callback alınır.
+5. Ödeme doğrulanır.
+6. Payment state güncellenir.
+7. Elmas veya sipariş entitlement işlemi gerçekleştirilir.
+8. Outbox event oluşturulur.
+9. Saga completed olur.
+
+## 9.2 Compensation
+
+Başarısızlık durumunda:
+
+- Saga state geri dönüş aşamasına geçer.
+- Önceki işlemlerin etkileri belirlenir.
+- Ters ledger kaydı oluşturulur.
+- Ödül hakkı gerekiyorsa geri yüklenir.
+- Stok rezervasyonu serbest bırakılır.
+- Gerekiyorsa gerçek refund işlemi başlatılır.
+- Compensation sonucu kaydedilir.
+
+Finansal geçmiş silinmemelidir.
+
+## 9.3 Recovery
+
+Backend yeniden başladığında:
+- Devam eden Saga kayıtları alınmalı.
+- Süresi geçmiş worker lease'leri kontrol edilmeli.
+- Pending işlemler değerlendirilmelidir.
+- Güvenli şekilde işlem kaldığı yerden devam ettirilmelidir.
+
+Bütün bu işlemler Firestore üzerinden takip edilmelidir.
+
+---
+
+# 10. PAYMENT SYSTEM WITH FIRESTORE
+
+Ödeme modülü önceki Payment Management dokümanındaki mimariyi korumalıdır.
+
+Provider:
+- PayTR.
+- Google Play.
+- Apple IAP.
+
+Her provider için ayrı adapter bulunmalıdır.
+
+## 10.1 Payment Flow
+
+Flutter:
+- Satın alma başlatır.
+- Firebase ID Token gönderir.
+- Payment ID alır.
+- Durum bilgisi sorgular.
+
+Backend:
+- Kullanıcıyı doğrular.
+- Ürün ve fiyatı kontrol eder.
+- Firestore üzerinde ödeme kaydı oluşturur.
+- Saga kaydı oluşturur.
+- Provider üzerinden ödeme başlatır.
+- Callback veya notification alır.
+- Ödemeyi doğrular.
+- Ledger veya sipariş işlemini tamamlar.
+
+## 10.2 Reconciliation
+
+Firestore üzerinde pending ödeme kayıtları zamanlanmış worker'lar tarafından kontrol edilmelidir.
+
+Ödeme sağlayıcısının gerçek durumu ile backend state'i karşılaştırılmalıdır.
+
+Uyuşmazlık halinde:
+- Retry.
+- Compensation.
+- Refund.
+- Manual Review.
+
+işlemleri uygulanmalıdır.
+
+## 10.3 Payment Isolation
+
+- PayTR Worker.
+- Google Play Verification Worker.
+- Apple Verification Worker.
+- Refund Worker.
+- Reconciliation Worker.
+
+birbirinden bağımsız kapasite sınırlarıyla çalışmalıdır.
+
+Redis rate limiting ve bulkhead için kullanılabilir.
+
+Redis erişilemezse yeni ödeme başlatma işlemleri güvenli biçimde sınırlandırılmalıdır.
+
+Daha önce başlamış provider callback işlemleri kalıcı Firestore Inbox'a kaydedilebilecek şekilde korunmalıdır.
+
+---
+
+# 11. REDIS MANAGEMENT
+
+Redis ana veritabanı olmayacaktır.
+
+Sadece geçici ve performans odaklı amaçlarda kullanılmalıdır.
+
+## Kullanım alanları
+
+- Distributed rate limiting.
+- Cache.
+- Temporary locks.
+- Request deduplication yardımcı mekanizmaları.
+- Kısa süreli session bilgileri.
+- Sık kullanılan katalog verileri.
+- Geçici distributed coordination.
+
+## Redis Rules
+
+- Ödeme kayıtları yalnızca Redis'te tutulmamalıdır.
+- Elmas bakiyesi Redis'te yetkili veri olarak saklanmamalıdır.
+- Sipariş geçmişi Redis'e emanet edilmemelidir.
+- Redis silinirse sistemin kalıcı verileri kaybolmamalıdır.
+- Cache verileri Firestore üzerinden yeniden oluşturulabilmelidir.
+
+Redis üzerinde saklanan her değer için TTL ve invalidation politikası belirlenmelidir.
+
+---
+
+# 12. CQRS IMPLEMENTATION
+
+Read ve Write operasyonları mantıksal olarak ayrılmalıdır.
+
+Ayrı veritabanı kullanılmayacaktır.
+
+Hem Query hem Command işlemleri Firestore üzerinden gerçekleştirilecektir.
+
+## Commands
+
+- RegisterPlayer.
+- CompleteEgg.
+- SubmitPuzzleAnswer.
+- SpendDiamonds.
+- ClaimReward.
+- CreateToyOrder.
+- VerifyPayment.
+- UpdateProfile.
+- DeleteAccount.
+
+## Queries
+
+- GetPlayerDashboard.
+- GetEggProgress.
+- GetToyCatalog.
+- GetDiamondBalance.
+- GetRewardClaims.
+- GetOrderHistory.
+- GetOrderSummary.
+- GetUserSettings.
+
+Özellikle dashboard ve katalog ekranları için okuma modelleri hazırlanmalıdır.
+
+Gerekli olduğunda denormalize dashboard belgeleri oluşturulabilir.
+
+Read modelleri ödeme ve finansal kayıtların gerçek kaynağı olarak kullanılmamalıdır.
+
+---
+
+# 13. API STRUCTURE
+
+REST API kullanılmalıdır.
+
+Bütün endpoint'ler merkezi middleware sisteminden geçmelidir.
+
+## Authentication
+
+- POST /auth/session
+- GET /auth/me
+- POST /auth/logout
+
+## Player
+
+- GET /players/me
+- POST /players/register
+- PATCH /players/me
+- GET /players/dashboard
+
+## Egg
+
+- GET /eggs/active
+- GET /eggs/config
+- POST /eggs/{eggId}/tap
+- POST /eggs/{eggId}/complete
+- GET /eggs/progress
+- GET /collections
+
+## Puzzle
+
+- GET /puzzles/next
+- POST /puzzles/sessions
+- POST /puzzles/sessions/{sessionId}/answer
+- POST /puzzles/sessions/{sessionId}/complete
+
+## Diamond
+
+- GET /diamonds/balance
+- GET /diamonds/ledger
+- POST /diamonds/spend
+- POST /diamonds/reward
+
+## Toy
+
+- GET /toys
+- GET /toys/{toyId}
+- GET /toys/shelves
+- GET /toys/areas
+- GET /toys/progress
+
+## Reward
+
+- GET /rewards/claims
+- POST /rewards/validate
+- POST /rewards/claim
+
+## Order
+
+- POST /orders/preview
+- POST /orders
+- GET /orders
+- GET /orders/{orderId}
+- GET /orders/{orderId}/summary
+- GET /orders/{orderId}/tracking
+
+## Payment
+
+- POST /payments
+- GET /payments/{paymentId}
+- GET /payments/{paymentId}/status
+- POST /payments/paytr/callback
+- POST /payments/google-play/verify
+- POST /payments/apple/verify
+
+## Privacy
+
+- GET /privacy/notices
+- POST /privacy/consents
+- POST /privacy/requests
+- POST /privacy/data-deletion
+
+Bütün kullanıcı endpoint'lerinde kimlik doğrulaması ve gerekli yetkilendirme kontrolü bulunmalıdır.
+
+Provider callback endpoint'leri kullanıcı oturumundan bağımsız çalışmalı ve kendi imza doğrulamasına sahip olmalıdır.
+
+---
+
+# 14. FIRESTORE SECURITY
+
+Firestore Security Rules ve backend yetkilendirmesi birlikte kullanılmalıdır.
+
+## Mobile Access
+
+Mobil istemci:
+- Kendi profilinin izin verilen alanlarını okuyabilmeli.
+- İzin verilen kullanıcı tercihlerini güncelleyebilmeli.
+- Ürün kataloğunu okuyabilmeli.
+- Yetkili siparişlerini okuyabilmeli.
+
+Mobil istemci:
+- Elmas bakiyesini değiştirememeli.
+- Elmas ledger yazamamalı.
+- Ödeme durumunu değiştirememeli.
+- Ödül hakkı oluşturamamalı.
+- Sipariş fiyatını değiştirememeli.
+- Stok miktarını değiştirememeli.
+- Admin kayıtlarına erişememeli.
+- Başka kullanıcıların verilerini okuyamamalı.
+
+## Backend Access
+
+Backend Admin SDK yetkili ortamda çalışmalıdır.
+
+Önemli:
+
+Firestore server client libraries Security Rules kurallarını otomatik olarak uygulamaz. Backend erişimi Google Cloud IAM ile yetkilendirilir.
+
+Bu nedenle backend bütün kullanıcı yetki kontrollerini kendi içerisinde gerçekleştirmelidir.
+
+Security Rules backend güvenliğinin yerine geçmemelidir.
+
+## App Check
+
+Flutter uygulamasının Firestore erişimi için Firebase App Check kullanılmalıdır.
+
+Backend endpoint'leri için de uygun App Check doğrulaması ve abuse protection uygulanmalıdır.
+
+---
+
+# 15. FIRESTORE PERFORMANCE & DATA MODEL RULES
+
+Firestore NoSQL mimarisine uygun veri tasarımı yapılmalıdır.
+
+Kurallar:
+
+1. Büyük listeler tek dokümanda tutulmamalıdır.
+2. 1.000 oyuncak ayrı ürün belgelerinde bulunmalıdır.
+3. 81 il ayrı yapılandırma belgeleri olmalıdır.
+4. Soru havuzları parçalara ayrılmalıdır.
+5. Kullanıcıya ait büyüyen geçmişler alt koleksiyonlarda tutulmalıdır.
+6. Sürekli büyüyen array alanları kullanılmamalıdır.
+7. Dashboard verileri gerektiğinde denormalize edilmelidir.
+8. Sipariş snapshot alanları korunmalıdır.
+9. Gereksiz composite index oluşturulmamalıdır.
+10. Sorgularda pagination kullanılmalıdır.
+11. Büyük kataloglarda cursor-based pagination tercih edilmelidir.
+12. Gereksiz document read ve write oluşturulmamalıdır.
+13. Tek dokümanda yüksek yazma yoğunluğu oluşturulmamalıdır.
+14. Her koleksiyonun veri saklama politikası bulunmalıdır.
+
+Firestore belge boyutu ve transaction limitleri dikkate alınmalıdır.
+
+Firestore transaction fonksiyonlarının çakışma halinde yeniden çalışabileceği göz önünde bulundurulmalıdır.
+
+Transaction içinde dış API çağrısı, mesaj gönderimi veya uygulama state değişimi yapılmamalıdır.
+
+---
+
+# 16. FIRESTORE INDEX MANAGEMENT
+
+Kullanılan sorgulara göre gerekli indeksler tanımlanmalıdır.
+
+Örnek:
+
+- userId + createdAt.
+- orderStatus + createdAt.
+- paymentStatus + updatedAt.
+- toyCategory + price.
+- toyAreaId + displayOrder.
+- notificationStatus + createdAt.
+- sagaStatus + updatedAt.
+- outboxStatus + createdAt.
+
+Composite Index yapılandırmaları version control altında tutulmalıdır.
+
+Production üzerinde rastgele manuel index oluşturmak yerine deploy sürecine dahil edilmelidir.
+
+Her sorgu Emulator ve Staging ortamında doğrulanmalıdır.
+
+---
+
+# 17. OFFLINE-FIRST ARCHITECTURE
+
+Flutter tarafında Drift kullanılmalıdır.
+
+Cloud Firestore ve Drift birbirinin alternatifi değildir.
+
+Görevleri ayrıdır.
+
+## Drift
+
+- Yerel soru havuzu.
+- Aktif oyun oturumu.
+- Yumurta ilerlemesi.
+- Son görüntülenen oyuncak kataloğu.
+- Kullanıcı tercihleri.
+- Bekleyen senkronizasyon event'leri.
+
+## Firestore
+
+- Kalıcı kullanıcı verileri.
+- Doğrulanmış oyun ilerlemesi.
+- Elmas ledger.
+- Ödül hakları.
+- Oyuncak kataloğu.
+- Siparişler.
+- Ödemeler.
+- Backend event kayıtları.
+- Sistem yapılandırmaları.
+
+## Sync Flow
+
+1. Kullanıcı oyuna başlar.
+2. Oyun state'i yerel olarak güncellenir.
+3. Drift'e kayıt yapılır.
+4. Yerel event oluşturulur.
+5. İnternet varsa backend'e gönderilir.
+6. Backend event'i doğrular.
+7. Firestore kaydı oluşturulur.
+8. Sunucu sonucu istemciye döner.
+9. Yerel sync state güncellenir.
+
+Aynı event tekrar gönderilirse ikinci kez uygulanmamalıdır.
+
+Ödeme, finans ve ödül işlemlerinin kesin durumu sadece yerel veritabanından belirlenmemelidir.
+
+---
+
+# 18. OBSERVABILITY & MONITORING
+
+Backend bütün kritik işlemleri izleyebilmelidir.
+
+Kullanılacak teknolojiler:
+
+- Logger.
+- Talker.
+- Sentry.
+- OpenTelemetry.
+
+Takip edilecek metrikler:
+
+- API response time.
+- API error rate.
+- Firestore read count.
+- Firestore write count.
+- Firestore transaction failures.
+- Transaction contention.
+- Redis latency.
+- Payment success rate.
+- Payment failure rate.
+- Saga failure count.
+- Compensation count.
+- Reconciliation mismatch count.
+- Outbox backlog.
+- Worker failure.
+- Rate limit rejection.
+- Authentication failure.
+- Order processing duration.
+
+Her HTTP isteğine Correlation ID verilmelidir.
+
+Payment ID, Order ID, Saga ID ve Event ID üzerinden sistemin tamamı izlenebilmelidir.
+
+Hassas kullanıcı bilgileri loglara yazılmamalıdır.
+
+---
+
+# 19. BACKGROUND WORKERS
+
+Ayrı worker grupları bulunmalıdır.
+
+## Payment Worker
+
+- Payment verification.
+- PayTR callback processing.
+- Google Play verification.
+- Apple purchase verification.
+
+## Saga Worker
+
+- Saga step processing.
+- Compensation.
+- Recovery.
+
+## Reconciliation Worker
+
+- Pending payments.
+- Provider status checks.
+- Ledger mismatch checks.
+- Refund checks.
+
+## Order Worker
+
+- Order fulfillment.
+- Stock reservation.
+- Shipment update.
+- Order notifications.
+
+## Sync Worker
+
+- Pending client events.
+- Offline progress synchronization.
+- Conflict resolution.
+
+## Notification Worker
+
+- Push notifications.
+- Order status notifications.
+- Reward notifications.
+- System announcements.
+
+Worker'lar Cloud Run üzerinde ayrı servisler veya job süreçleri olarak çalıştırılmalıdır.
+
+---
+
+# 20. BACKUP & DISASTER RECOVERY
+
+Firestore verileri için düzenli backup stratejisi oluşturulmalıdır.
+
+- Scheduled backups.
+- Point-in-time recovery uygunluğu.
+- Export işlemleri.
+- Backup erişim kontrolü.
+- Restore testleri.
+- Recovery plan.
+- Veri silme sonrası backup politikası.
+
+Production veritabanı için backup yalnızca etkinleştirilip unutulmamalıdır.
+
+Düzenli geri yükleme testleri yapılmalıdır.
+
+Yedeklerden geri dönüş sırasında daha önce silinmiş hesapların tekrar aktifleşmesi engellenmelidir.
+
+---
+
+# 21. ENVIRONMENT VARIABLES & SECRETS
+
+Backend konfigürasyonu merkezi yönetilmelidir.
+
+Örnek değişken grupları:
+
+### Application
+
+- APP_ENV
+- APP_NAME
+- APP_VERSION
+- API_BASE_URL
+- LOG_LEVEL
+
+### Firebase
+
+- FIREBASE_PROJECT_ID
+- FIRESTORE_DATABASE_ID
+- FIREBASE_STORAGE_BUCKET
+
+### Redis
+
+- REDIS_HOST
+- REDIS_PORT
+- REDIS_USERNAME
+- REDIS_PASSWORD
+
+### Payment
+
+- PAYTR_MERCHANT_ID
+- PAYTR_MERCHANT_KEY
+- PAYTR_MERCHANT_SALT
+- GOOGLE_PLAY_PACKAGE_NAME
+- GOOGLE_PLAY_SERVICE_ACCOUNT
+- APPLE_BUNDLE_ID
+
+### Monitoring
+
+- SENTRY_DSN
+- OTEL_EXPORTER_ENDPOINT
+
+Production secret değerleri Google Secret Manager üzerinden alınmalıdır.
+
+`.env` yalnızca local development için kullanılmalı ve Git'e gönderilmemelidir.
+
+Service Account JSON dosyaları repository içerisinde saklanmamalıdır.
+
+En düşük yetki prensibi uygulanmalıdır.
+
+---
+
+# 22. BACKEND TEST ARCHITECTURE
+
+## Unit Tests
+
+- Domain entities.
+- Business rules.
+- UseCases.
+- Payment State Machine.
+- Saga orchestration.
+- Compensation.
+- Idempotency.
+- Diamond Ledger.
+- Toy Unlock.
+- Reward Eligibility.
+- Order calculation.
+
+## Firestore Integration Tests
+
+Firebase Emulator Suite kullanılmalıdır.
+
+- Document creation.
+- Document updates.
+- Firestore transactions.
+- Concurrent updates.
+- Duplicate event prevention.
+- Outbox processing.
+- Inbox processing.
+- Saga recovery.
+- Security Rules.
+
+## API Integration Tests
+
+- Authentication.
+- RBAC.
+- Request validation.
+- Rate limiting.
+- API error mapping.
+- Pagination.
+- Payment endpoints.
+- Order endpoints.
+
+## Failure Injection Tests
+
+- Firestore erişimi kesilmesi.
+- Redis erişimi kesilmesi.
+- Backend yeniden başlatılması.
+- Worker crash.
+- Duplicate callback.
+- Duplicate transaction.
+- Saga failure.
+- Compensation failure.
+- Payment provider timeout.
+- Reconciliation sırasında bağlantı kesilmesi.
+
+Ödeme sistemi için önceki Payment Management dokümanındaki bütün senaryolar uygulanmalıdır.
+
+---
+
+# 23. DEPENDENCY MANAGEMENT
+
+Backend tarafında aşağıdaki paketler değerlendirilmelidir:
+
+| Paket | Amaç |
+|---|---|
+| firebase_admin_sdk | Firebase Admin işlemleri |
+| google_cloud_firestore | Dart backend Firestore erişimi |
+| shelf | HTTP server |
+| shelf_router | REST endpoint yönlendirmesi |
+| shelf_cors_headers | Gerekli HTTP CORS yapılandırması |
+| get_it | Backend dependency injection |
+| injectable | Dependency registration |
+| json_serializable | Model serialization |
+| uuid | Event ve işlem ID'leri |
+| crypto | Hash işlemleri |
+| redis | Cache ve distributed rate limiting |
+| logger | Yapısal loglama |
+| sentry | Hata takibi |
+| http | Dış API bağlantıları |
+| retry | Uygun retry mekanizmaları |
+| clock | Test edilebilir zaman yönetimi |
+| fake_async | Zaman tabanlı testler |
+| mocktail | Unit test mock'ları |
+| test | Backend test altyapısı |
+
+Notlar:
+
+- Firebase Admin SDK'nın Dart desteği deneysel olduğundan production uyumluluğu ayrıca doğrulanmalıdır.
+- `cloud_firestore` Flutter istemcisi içindir.
+- `google_cloud_firestore` backend tarafında kullanılmalıdır.
+- Backend HTTP katmanı Flutter'ın Dio bağımlılığından bağımsız olmalıdır.
+- Firebase ID Token doğrulaması için doğrulanmamış JWT decoder kullanılarak güvenlik kararı verilmemelidir.
+
+---
+
+# 24. DEVELOPMENT PRIORITY
+
+Backend geliştirme tek seferde bütün modüller oluşturularak yapılmamalıdır.
+
+Aşağıdaki sırayla ilerlenmelidir.
+
+## Phase 1 — Infrastructure
+
+- Dart backend başlangıcı.
+- Clean Architecture temel prensipleri.
+- Firestore bağlantısı.
+- Firebase Authentication.
+- API Server.
+- Global Error Handler.
+- Logging.
+- Environment Management.
+- Redis bağlantısı.
+- Firebase Emulator.
+
+## Phase 2 — User Management
+
+- Kullanıcı kaydı.
+- Google Sign-In doğrulaması.
+- Profil oluşturma.
+- Yaş kategorisi.
+- Oyuncak tercihleri.
+- KVKK kayıtları.
+- Kullanıcı ayarları.
+
+## Phase 3 — Game Management
+
+- Egg Management.
+- Puzzle Management.
+- Question Validation.
+- Game Session.
+- Progress Management.
+- 81 il koleksiyonu.
+
+## Phase 4 — Economy
+
+- Diamond Management.
+- Diamond Ledger.
+- Reward Management.
+- Toy Unlock.
+- 100 yumurtalık ödül hakkı.
+
+## Phase 5 — Toy & Order Management
+
+- 1.000 oyuncak kataloğu.
+- Raf ve alan yönetimi.
+- Stok.
+- Adres.
+- Harita koordinatları.
+- Order Form.
+- Order Summary.
+- Shipment Tracking.
+
+## Phase 6 — Payment Infrastructure
+
+- PayTR.
+- Google Play Billing.
+- Apple IAP.
+- Saga.
+- Outbox / Inbox.
+- Compensation.
+- Reconciliation.
+- Rate Limiting.
+- Bulkhead.
+- Circuit Breaker.
+
+## Phase 7 — Ads & Subscription
+
+- Rewarded Ad.
+- Interstitial.
+- Banner.
+- Premium.
+- Server verification.
+
+## Phase 8 — Reliability
+
+- Offline synchronization.
+- Background Workers.
+- Failure Injection.
+- Backup.
+- Monitoring.
+- Load Testing.
+- Security Testing.
+
+---
+
+# 25. FINAL ARCHITECTURE RULES
+
+1. PostgreSQL veya başka bir SQL veritabanı kullanılmayacaktır.
+2. Cloud Firestore backend'in tek kalıcı veritabanı olacaktır.
+3. Drift yalnızca mobil cihazın yerel veritabanıdır.
+4. Redis ana veri kaynağı değildir.
+5. Backend Dart ile geliştirilecektir.
+6. Clean Architecture uygulanacaktır.
+7. Modular Monolith ile başlanacaktır.
+8. Her domain kendi iş kurallarına sahip olmalıdır.
+9. Riverpod mobil tarafta ana state management olacaktır.
+10. API işlemleri merkezi HTTP katmanından geçmelidir.
+11. Firebase Authentication ile kullanıcı kimliği doğrulanmalıdır.
+12. Firestore Security Rules mobil erişimleri korumalıdır.
+13. Backend IAM yetkileri ayrı yönetilmelidir.
+14. Ödeme, elmas ve ödül işlemleri yalnızca backend tarafından doğrulanmalıdır.
+15. Finansal kayıtlar Firestore transaction ile tutarlı yönetilmelidir.
+16. Saga Pattern kullanılmalıdır.
+17. Transactional Outbox / Inbox kullanılmalıdır.
+18. Event işlemleri idempotent olmalıdır.
+19. Rate Limiting Redis üzerinden dağıtık çalışmalıdır.
+20. Bulkhead ve Circuit Breaker provider bazında uygulanmalıdır.
+21. Reconciliation sistemi bulunmalıdır.
+22. Worker süreçleri API Server'dan bağımsız çalışmalıdır.
+23. KVKK ve çocuk kullanıcı güvenliği bütün modüllere uygulanmalıdır.
+24. Test ortamları Production ortamından ayrılmalıdır.
+25. Düzenli backup ve recovery testi yapılmalıdır.
+
+**SONUÇ:** Backend, Dart ile geliştirilmiş, Clean Architecture tabanlı, Firestore merkezli, Redis destekli ve event-driven çalışan bir Modular Monolith olarak kurulmalıdır. Mobil uygulama yalnızca API ve izin verilen Firebase istemci servisleri üzerinden sisteme erişmelidir. Finansal işlemler, siparişler, ödüller, kullanıcı yetkileri ve oyun ilerlemesinin kritik bölümleri backend tarafından doğrulanmalıdır.

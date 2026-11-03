@@ -1,0 +1,342 @@
+# SİPARİŞ & ÖDEME SAYFALARI — UI TASARIM ANLATIMI (Referans Düzen + Oyun Renk Paleti)
+
+> Referans tasarımın **yerleşimi, kart yapısı, accordion mantığı ve akışı** korunur. **Bütün renkler** oyunun kayıtlı paletinden (`AppColors`) gelir. Bu belgede kod yoktur; yalnızca ne, nerede, kaç dp, hangi renk ve nasıl hareket edeceği anlatılır.
+> Ölçü: dp (1 dp = 1 px @1x). Artboard: 390 × 844.
+
+---
+
+## 1. KAPSAM VE AKIŞ
+
+Referanstaki 4 ekran/durum bizim sistemde şu sayfalara karşılık gelir:
+
+| Referans | Bizim karşılığı | Adım |
+|---|---|---|
+| Shopping Cart | **Sipariş sayfası** (Order Form): ürün + kupon/ödül + adres + sipariş özeti | **Adım 1/2** |
+| Payment | **Ödeme sayfası** (Payment Page): ödeme yöntemi seçimi + kayıtlı kartlar + ödeme butonu | **Adım 2/2** |
+| Add Card | **Kart Ekle paneli** (PayTR güvenli çerçevesi, bkz. bölüm 7) | Ödeme alt adımı |
+| Payment Successful | **Ödeme sonucu** banner'ı/ekranı (backend onayından sonra) | Sonuç |
+
+Akış:
+1. Oyuncak seç → **Adım 1/2 Sipariş** (adres ve özet).
+2. "Ödemeye Geç" → **Adım 2/2 Ödeme**.
+3. Ödeme → PayTR güvenli çerçevesi → backend doğrulaması → **Sonuç**.
+4. **Ücretsiz ödül siparişinde** (toplam 0 ₺) Adım 2/2 hiç açılmaz; buton "Ödülümü Gönder" olur ve doğrudan sonuç ekranına gidilir. Bu durumda üst göstergede "Adım 1/1" yazılır.
+
+---
+
+## 2. RENK EŞLEŞTİRMESİ (Referans → Bizim Palet)
+
+Referanstaki yapı: açık gri ekran + beyaz kartlar + **tek güçlü ana renk (indigo)** + **tek aksan rengi (turkuaz)** + lacivert metin. Bizde aynı rol dağılımı şöyledir:
+
+| Referanstaki rol | Referans rengi | **Bizim token** | Hex |
+|---|---|---|---|
+| Ekran zemini | açık gri | `eggCream` (krem yumurta) | `#F6E7C8` |
+| Kart / satır zemini | beyaz | `receipt` | `#FFFBF0` |
+| Input alanı zemini | açık gri-beyaz | `fieldFill` | `#FFF8E6` |
+| Input / ayırıcı kenar | gri | `eggShadow` | `#D9BE92` |
+| Ana buton, banner (indigo) | `#3F51C0` civarı | `burgundy` | `#7A1422` |
+| Ana buton basılı hâl | koyu indigo | `bgDeep` | `#4A0D14` |
+| Aksan: ikonlar, focus, seçili kenar (turkuaz) | `#10A58F` civarı | `goldDark` | `#A8691A` |
+| Aksan parlaması / seçili zemin tonu | açık turkuaz | `goldLight @ %18–30` | `#FFD45E` |
+| Onay tiki, başarı noktası | yeşil | `success` | `#4C9A48` |
+| Ana metin | lacivert | `outlineBrown` | `#3B1A0E` |
+| İkincil metin / etiket | mavi-gri | `textLabel` | `#6B3A1F` |
+| Placeholder / pasif metin | açık gri | `textHint` | `#8A6A45` |
+| Metin (koyu zemin üstünde) | beyaz | `textOnDark` | `#FFF4DC` |
+| Hata | kırmızı | `error` | `#D32F2F` |
+| Uyarı | turuncu | `warning` | `#F2A51C` |
+| Bilgi | mavi | `domeBlue` | `#1F5FA6` |
+
+Önemli kararlar:
+- **Altın aksan olarak `goldDark` kullanılır**, parlak `gold` değil: krem/fildişi yüzey üzerinde ikon ve kenar için yeterli kontrast (≈ 4.3:1) verir. Parlak `gold` ve `goldLight` yalnızca dekoratif parlama, rozet dolgusu ve koyu zemin üzeri vurgu içindir.
+- **Focus rengi bu sayfalarda `goldDark`** (önceki Order Form belgesinde `gold` idi; bu belge onu günceller). Hata rengiyle karışmaz.
+- Ana buton **bordo (`burgundy`)**, yazısı `textOnDark`. Altın metin butonda kullanılmaz.
+- Ekran zemininde gradient yok; düz `eggCream`. Marka hissi bordo buton, bordo banner ve kart görseliyle gelir.
+- Koyu mod planlanmaz.
+
+---
+
+## 3. ORTAK ÖLÇÜLER
+
+| Öğe | Değer |
+|---|---|
+| Ekran yatay kenar boşluğu | 16 dp (tablet ≥ 600: 24 dp) |
+| Kartlar arası dikey boşluk | 12 dp |
+| Bölümler arası dikey boşluk | 20 dp |
+| Satır kartı yüksekliği (kapalı) | 56 dp |
+| Satır kartı köşe yarıçapı | 14 dp |
+| Input yüksekliği | 52 dp |
+| Input köşe yarıçapı | 12 dp |
+| Küçük kutucuk / kart logosu karosu | 72 × 44 dp, yarıçap 10 |
+| Ana buton yüksekliği | 52 dp, yarıçap 14 |
+| Banner köşe yarıçapı | 16 dp |
+| Büyük konteyner (Kart Ekle paneli) | yarıçap 28 dp |
+| Kart gölgesi | `bgDeep @ %8`, blur 16, offset (0, 6) |
+| Aktif/öne çıkan kart gölgesi | `bgDeep @ %14`, blur 22, offset (0, 10) |
+| Dokunma alanı | en az 48 × 48 dp |
+
+Tipografi (referanstaki sade, geometrik sans hissi için):
+- Sayfa başlığı: Playfair Display 18/24, w700, ortalı, `outlineBrown`.
+- Satır başlığı: Nunito 16/22, w700.
+- Alt metin / açıklama: Nunito 13/18, w500, `textLabel`.
+- Mini etiket (alan üstü, "Kayıtlı Kartlar"): Nunito 12/16, w600, `textLabel`.
+- Tutar vurgusu: Nunito 18/24 w800, tabular rakamlar.
+- Buton metni: Nunito 16/22 w800, `textOnDark`.
+- "Adım 1/2" metni: Nunito 13/18 w600, `textLabel`.
+
+Fontlar Türkçe karakterleri desteklemeli ve uygulama içinde paketlenmeli.
+
+---
+
+## 4. ORTAK ÜST ÇUBUK (iki sayfada da)
+
+Yerleşim referansla aynı:
+- **Solda:** geri oku (chevron), 44 × 44 dokunma alanı, ikon 22 dp, `outlineBrown`. Çerçevesiz, yalın.
+- **Ortada:** sayfa başlığı ("Sipariş" / "Ödeme"), tam ortalı.
+- **Sağda:** "Adım 1/2" veya "Adım 2/2", `textLabel`.
+- Yükseklik 56 dp, zemin ekranla aynı (`eggCream`), kaydırınca altına 1 dp `eggShadow` çizgisi belirir.
+- Durum çubuğu ikonları koyu renk.
+
+Aksan dokunuşu: başlığın altında, ekran ilk açılırken **48 × 3 dp altın (`gold`) bir çizgi** soldan sağa 300 ms'de çizilir ve kalır; marka imzası olarak yalnızca bir kez gösterilir.
+
+---
+
+## 5. SAYFA 1 — SİPARİŞ (Adım 1/2) · "Shopping Cart" düzeni
+
+Yukarıdan aşağıya:
+
+### 5.1 Ürün kartı
+- Beyaz değil `receipt` zeminli, 14 dp yarıçaplı kart, iç boşluk 12 dp.
+- **Solda ürün görseli:** 96 × 96 dp kare karo; karo zemini `eggCream`, görsel `contain`, köşe 12 dp. Görselin arkasında çok hafif altın parlama (`goldLight @ %20`, radyal).
+- **Sağda metin:** ürün adı (16/22 w700, en çok 2 satır), kategori/alt başlık (13/18 `textLabel`), fiyat satırı (16/22 w800).
+- **Adet seçici:** referanstaki gibi küçük − / sayı / + düzeni. Düğmeler 28 × 28 dp, `eggCream` zeminli yuvarlak kare, ikonlar `outlineBrown`. Sayı 15/20 w700.
+  - **Ücretsiz ödül siparişinde adet sabit 1'dir; seçici gösterilmez**, yerine "Adet: 1" metni yazılır.
+  - Stok sınırında "+" pasif olur (`textHint`).
+- **Ücretsiz ödülde fiyat:** eski fiyat üstü çizili `textHint`, yanında 22 dp yüksekliğinde `success` zeminli "ÜCRETSİZ" mini rozeti (metin `textOnDark`, 11/14 w800).
+- Sipariş türü etiketi kartın sağ üst köşesinde: **Ödül** (`leafGreen` zemin, `goldLight` metin) veya **Satın Alma** (`domeBlue` zemin, `textOnDark` metin); 22 dp yükseklik, köşe 11 dp.
+
+### 5.2 Kupon / Ödül satırı (referanstaki "Coupon Applied")
+- 72 dp yüksekliğinde satır kartı.
+- Solda 40 dp yuvarlak rozet ikon (hediye/ödül ikonu), kontur `goldDark` 1.5 dp, ikon `goldDark`, içi `goldLight @ %15`.
+- Başlık: Ödül siparişinde **"Ödül Hakkı Uygulandı"**, ücretli siparişte (varsa) **"Kupon Uygulandı"**; yoksa "Kupon / Ödül Ekle".
+- Alt satır: örn. "100 yumurta ödülü" veya kampanya adı.
+- Sağda kalem ikonu (düzenle) `goldDark`. Ödül hakkı sistem tarafından atanmışsa kalem **gösterilmez** (kullanıcı değiştiremez), yerine küçük kilit ikonu.
+
+### 5.3 Teslimat adresi satırı (referanstaki "Address") — accordion
+Bu satır sayfanın en önemli parçasıdır; **açılır kapanır (accordion)** çalışır.
+
+**Kapalı hâl (adres kayıtlı):**
+- Satır kartı 72 dp. Solda 40 dp kamyon/konum ikonu (`goldDark`), başlık "Teslimat Adresi" (16/22 w700), altında tek satır adres özeti (13/18 `textLabel`, tek satır, taşan kısım "…").
+- Sağda kalem ikonu. Satıra dokununca açılır.
+- Referanstaki gibi bu kart **hafif yükseltilmiş gölgeyle** (aktif gölge) durur; kullanıcıya "buradan işlem yapılır" hissi verir.
+
+**Açık hâl (adres yok veya düzenleniyor):**
+Kart aşağı doğru genişler ve içinde sırayla şunlar görünür:
+
+1. **Kayıtlı adresler şeridi** (yoksa gizli): yatay kaydırmalı küçük karolar.
+   - İlk karo **kesikli çerçeveli "Adres Ekle +"** (referanstaki "Add Card +" gibi): 72 × 44 dp, 1.5 dp kesikli `eggShadow` çerçeve, yazı 12/16 `textLabel`.
+   - Sonraki karolar: etiket karoları "Ev", "İş", "Diğer" (72 × 44, `fieldFill` zemin, `eggShadow` kenar).
+   - **Seçili karo:** kenar 1.5 dp `goldDark`, zemin `goldLight @ %18`, sağ üst köşede **16 dp yeşil (`success`) tik rozeti** (karonun dışına 6 dp taşar; referanstaki tik rozetiyle aynı).
+2. **Form alanları** (aşağıda 5.4).
+3. **"Bu adresi kaydet"** küçük anahtar (switch): açıkken `success`, kapalıyken `eggShadow`.
+4. "Varsayılan adres yap" ikinci anahtar.
+
+Adres tamamlanınca (tüm zorunlu alanlar geçerli) kart **kendiliğinden kapanır**, özet satırı görünür, ikonun yanında küçük yeşil tik çıkar.
+
+### 5.4 Form alanlarının görünümü (referanstaki "Add Card" form stili)
+Referanstaki alan yapısı aynen alınır:
+- **Alan etiketi alanın üstünde**, ayrı küçük metin (12/16 `textLabel`), alanın içinde değil. Etiket ile alan arası 6 dp.
+- Alan: 52 dp, `fieldFill` zemin, 1.5 dp `eggShadow` kenar, yarıçap 12, iç boşluk 16 dp.
+- **Sağda içeride ikon** (kişi, telefon, e-posta, konum): 20 dp, `textHint`; focus'ta `goldDark` olur.
+- **Focus:** kenar 2 dp `goldDark` + dışına `goldLight @ %30` yumuşak parlama (blur 12). Referanstaki turkuaz focus kutusunun karşılığı.
+- Dolu alan metni 16/24 w600 `outlineBrown`; placeholder `textHint`.
+- **Geçerli alan:** sağdaki ikon yerine küçük yeşil tik (`success`) çıkar.
+- **Hata:** kenar `error`, alt satırda 12/16 hata metni + 14 dp uyarı ikonu.
+- **İki sütunlu satırlar** (referanstaki "Expiry Date | Security Code" gibi): küçük alanlar yan yana, aralarında 12 dp boşluk; örneğin **Kat | Daire**, **Bina No | Posta Kodu**, **İl | İlçe**.
+- Telefon alanı: solda ülke bayrağı + kod (+90) seçici, sağda numara; aynı alan stilinde.
+- İl/ilçe seçimleri alt sayfa (bottom sheet) ile açılan aramalı liste; sheet köşeleri 28 dp, tutamaç 40 × 4 dp `eggShadow`.
+
+Alan sırası: Ad Soyad → E-posta → Telefon → İl | İlçe → Mahalle → Cadde/Sokak → Bina No | Kat → Daire | Posta Kodu → Adres tarifi → Teslimat notu.
+
+### 5.5 Sipariş Özeti (referanstaki "Order Summary" accordion)
+- Satır kartı, başlık "Sipariş Özeti" (16/22 w700), sağda chevron (açıkken yukarı bakar).
+- **Kapalıyken:** sağda toplam tutar küçük gösterilir (15/20 w800), böylece açmadan da görülür.
+- **Açıkken:** içeride satırlar — Ürün, Kargo, İndirim/Ödül, **Toplam** — solda etiket 14/20 `textLabel`, sağda tutar 14/20 w700. Satırlar arası kesikli 1 dp `eggShadow` ayırıcı. Toplam satırı 18/24 w800, üstünde düz ayırıcı.
+- Ücretsiz ödül satırı: tutar yerine "ÜCRETSİZ" (yeşil).
+- Sayfa ilk açıldığında özet **kapalı**, ödeme öncesi son kontrol için "Ödemeye Geç" basıldığında kısa süre vurgulanır (bkz. animasyon).
+
+### 5.6 Onay satırları (referanstaki "Send receipt to your email address")
+- Referanstaki gibi: solda 22 dp **yuvarlak yeşil tikli** işaret, yanında 13/18 `textLabel` metin.
+- Üç ayrı satır, birbirinden ayrı onaylar:
+  1. **"Sipariş bilgilendirmelerini e-postama gönder"** (varsayılan açık).
+  2. **Ön bilgilendirme ve ödeme yükümlülüğü onayı** (yalnızca ücretli siparişte, zorunlu, varsayılan **boş**; "Ön Bilgilendirme Formu" metni altı çizili bağlantı → alt sayfada açılır).
+  3. **Kampanya iletisi izni** (isteğe bağlı, varsayılan **boş**, "İsteğe bağlı" mini etiketi).
+- KVKK Aydınlatma Metni onay kutusu **değildir**, ayrı küçük bağlantıdır ("Aydınlatma Metni'ni oku").
+- Boş işaret: 22 dp daire, 1.5 dp `eggShadow` kenar. Seçili: `success` dolgu + `textOnDark` tik.
+
+### 5.7 Ebeveyn bandı (gerekiyorsa)
+Ürün kartının hemen altında, `navy` zeminli, 16 dp yarıçaplı bant: solda kalkan ikonu, "Ebeveyn onayı gerekli", sağda "Doğrula" küçük butonu (36 dp, `textOnDark` kenarlı). Doğrulama alt sayfada PIN ile yapılır.
+
+### 5.8 Alt buton
+- Ekranın altında **sabit** alan: yükseklik 76 dp + güvenli alan; zemin `eggCream`, üstte yumuşak gölge (`bgDeep @ %10`, blur 16, yukarı yönlü).
+- Buton: tam genişlik (kenarlardan 16 dp), 52 dp, `burgundy` zemin, `textOnDark` metin, 14 dp yarıçap, alt kenarda 2 dp `bgDeep` çizgi (derinlik).
+- Metinler: Ücretli → **"Ödemeye Geç: ₺290"**; ücretsiz ödül + kargo ücreti varsa → **"Ödemeye Geç: ₺40"**; ücretsiz ödül + ücret yok → **"Ödülümü Gönder"**.
+- Pasif (eksik alan): zemin `eggShadow`, metin `textHint`; dokunulunca ilk hatalı alana kaydırır.
+- Klavye açıkken sabit alan klavyenin üstüne oturmaz, **gizlenir**; klavye kapanınca geri gelir.
+
+---
+
+## 6. SAYFA 2 — ÖDEME (Adım 2/2) · "Payment" düzeni
+
+Başlık "Ödeme", sağda "Adım 2/2". Altında 14/20 w700 `outlineBrown` bölüm yazısı: **"Ödeme yöntemini seç"** (referanstaki "Select Payment mode").
+
+### 6.1 Ödeme yöntemi listesi (accordion)
+Her yöntem 56 dp'lik bir satır kartı: solda 22 dp ikon (`goldDark`), başlık 16/22 w700, sağda chevron. **Aynı anda yalnızca bir satır açık** olur (açılan, diğerini kapatır).
+
+- Hangi yöntemlerin görüneceği **backend'in döndürdüğü listeye** göre belirlenir. Referanstaki "Kapıda Ödeme", "Netbanking", "Cüzdan" gibi satırlar yalnızca sistemde gerçekten etkinse görünür; zorunlu olan tek satır **"Kredi / Banka Kartı"**dır. Etkin olmayan yöntem için boş/pasif satır gösterilmez.
+- Varsayılan olarak "Kredi / Banka Kartı" **açık** gelir.
+
+### 6.2 Açık "Kredi / Banka Kartı" kartı
+Açık kart genişler (`receipt` zemin, aktif gölge) ve içinde:
+
+1. **Başlık satırı:** ikon + "Kredi / Banka Kartı" + yukarı bakan chevron.
+2. **"Kayıtlı Kartlar" mini etiketi** (12/16 `textLabel`) — kayıtlı kart yoksa etiket "Kart" olarak değişir ve yalnızca "Kart Ekle +" karosu görünür.
+3. **Karo şeridi (yatay):**
+   - İlk karo **kesikli çerçeveli "Kart Ekle +"** (72 × 44, referanstaki gibi).
+   - Ardından kayıtlı kartların marka karoları (Visa, Mastercard, Troy vb.), 72 × 44, beyaz (`#FFFFFF` değil `fieldFill`) zemin, ortada marka logosu.
+   - **Seçili karo:** kenar 1.5 dp `goldDark`, zemin `goldLight @ %18`, sağ üstte yeşil tik rozeti 16 dp.
+4. **Kart görseli** (seçili kayıtlı karta ait):
+   - Boyut: genişlik = kart genişliği − 40 dp, oran ≈ 1.75 : 1 (≈ 331 × 189 dp), yarıçap 20 dp.
+   - **Zemin:** köşegen gradient `bgDeep → burgundy → crimson` (`#4A0D14 → #7A1422 → #A8211D`). Referanstaki dalga biçimli açık şerit, **altın tonlu iki dalga** ile karşılanır: büyük dalga `goldLight @ %22`, küçük dalga `gold @ %15`, kartın alt-sağ kısmına yayılır.
+   - Sol üstte "Kredi Kartı" / "Banka Kartı" (15/20 `textOnDark`), sağ üstte kart markası logosu (beyaz sürüm).
+   - Altta: kart sahibi adı (14/20, eşit aralıklı/monospace his veren font, `textOnDark`) ve **maskeli numara** "•••• •••• •••• 4289" (16/22, `textOnDark`).
+   - Sağ altta son kullanma "09/28" (12/16 `textOnDark @ %80`).
+   - **Güvenlik kuralı:** kartın tam numarası, CVV'si hiçbir zaman bu ekranda gösterilmez; yalnızca ödeme sağlayıcısının döndürdüğü maskeli bilgiler kullanılır.
+5. **Taksit** seçenekleri varsa, kart görselinin altında yatay çip dizisi (40 dp, "Tek Çekim", "3 Taksit" …); seçili çip `burgundy` zemin + `textOnDark` metin.
+
+### 6.3 Diğer satırlar
+Kapalı satırlar kartın altında aynı 56 dp yapıyla dizilir; chevron aşağı bakar.
+
+### 6.4 Makbuz onayı ve alt buton
+- Listenin altında referanstaki gibi yeşil tikli satır: "Makbuzu e-posta adresime gönder" (13/18 `textLabel`).
+- Alt sabit buton: **"Ödemeyi Tamamla: ₺290"**, `burgundy`, 52 dp, aynı stil.
+- Buton altında 12/16 `textHint` ortalı güvenlik notu, solunda 14 dp kilit ikonu: **"Ödeme PayTR güvenli altyapısıyla yapılır"**.
+
+---
+
+## 7. KART EKLE PANELİ (referanstaki "Add Card" ekranı)
+
+> **Önemli güvenlik farkı:** Referans tasarımda kart numarası, son kullanma, güvenlik kodu uygulamanın kendi alanlarında girilir. Bizim sistemimizde **kart verisi Flutter formunda toplanmaz** (Master Spec bölüm 8.1). Bu yüzden panelin **görünümü referansa benzer, içeriği ise PayTR'ın güvenli çerçevesidir.**
+
+- "Kart Ekle +" karosuna dokununca **alt sayfa (bottom sheet)** yukarı kayar: ekranın %80'i, üst köşeler 28 dp, zemin `receipt`.
+- Üstte başlık "Kart Ekle" (16/22 w700) ve sağda kapat (×) ikonu.
+- Başlığın altında 12/16 `textLabel`: "Kart bilgileriniz uygulamamızda saklanmaz."
+- Orta bölüm: yarıçap 20 dp'lik, `eggCream` zeminli bir kapsayıcı; **içinde PayTR'ın WebView/iFrame çerçevesi** yüklenir. Çerçevenin çevresine referanstaki "Add Card" konteynerini andıran aynı iç boşluk (20 dp) ve gölge uygulanır.
+- Çerçeve yüklenirken içeride yumurta-dolum loader ve "Güvenli ödeme alanı hazırlanıyor…" metni.
+- Altta kilit ikonlu sabit güvence satırı + desteklenen kart markaları (küçük logolar, 20 dp yükseklik).
+- Çerçeve içindeki alanların görünümü PayTR'a ait olduğundan bizim stilimiz yalnızca çevresine uygulanır; sağlayıcı izin veriyorsa renk ve köşe uyumu için ödeme sayfası temasında altın/bordo tonları tercih edilir.
+- Ödeme sağlayıcısı kart saklamayı destekliyorsa ve kullanıcı açıkça isterse, kart başarıyla eklendiğinde sheet kapanır ve karo şeridine yeni karo **sağdan kayarak** girer, otomatik seçili olur.
+- **Kart sahibi adı gibi alanlar uygulamada ayrıca sorulmaz.**
+
+---
+
+## 8. ÖDEME SONUCU (referanstaki "Payment Successful!" bloğu)
+
+Sonuç **yalnızca backend, ödeme sağlayıcısından gelen bildirimi doğruladıktan sonra** başarılı gösterilir. Kullanıcı ödeme çerçevesini kapattı diye "başarılı" yazılmaz.
+
+Durumlar:
+
+| Durum | Görünüm |
+|---|---|
+| **Doğrulanıyor** | Ekran ortasında 56 × 70 dp yumurta-dolum loader, altında "Ödemeniz doğrulanıyor…" (16/22 w700) ve "Lütfen uygulamayı kapatmayın" (13/18 `textLabel`) |
+| **Başarılı** | Referanstaki gibi **tam genişlikte bordo blok**: `burgundy → bgDeep` gradient, 16 dp yarıçap, yükseklik 112 dp. Ortada solda 36 dp yuvarlak **yeşil (`success`) daire içinde `textOnDark` tik**, yanında "Ödeme Başarılı!" (18/24 w800 `textOnDark`). Bloğun altında sipariş numarası ve "Siparişlerim" + "Ana Sayfa" düğmeleri (biri dolgulu bordo, biri kenarlıklı) |
+| **Ücretsiz ödül gönderildi** | Aynı blok; metin "Ödül Siparişin Alındı!" ; alt satırda "Teslimat bilgileri e-postana gönderildi" |
+| **Başarısız** | Aynı yapı, zemin `crimson`, daire `textOnDark` kenarlı X ikonu, metin "Ödeme Tamamlanamadı"; altında "Tekrar Dene" (dolgulu) ve "Yöntemi Değiştir" (kenarlıklı) |
+| **Belirsiz** | `domeBlue` zeminli bilgi bloğu: "Ödeme durumunu henüz doğrulayamadık", "Durumu Yenile" butonu |
+
+---
+
+## 9. ANİMASYONLAR
+
+Tüm süreler merkezi bir hareket tablosunda tutulur. Referanstaki sade duygu korunur; marka hissi seçili birkaç yerde verilir.
+
+| Nerede | Hareket | Süre / Eğri |
+|---|---|---|
+| Sayfa geçişi (Adım 1 → 2) | Yatay paylaşımlı eksen: yeni sayfa sağdan kayarak girer (%30 kayma + fade), eski sayfa sola kayıp söner. Geri dönüşte tersi | 300 ms, `easeInOutCubic` |
+| Başlık altı altın çizgi | Soldan sağa çizilir (yalnızca sayfa ilk açılışında) | 300 ms, `easeOutCubic` |
+| Kartların girişi | Her kart aşağıdan 16 dp yükselerek + fade; kartlar arası 60 ms gecikme | 350 ms, `easeOutCubic` |
+| Accordion açılma/kapanma | Yükseklik yumuşakça değişir, içerik ~100 ms gecikmeyle fade-in; **chevron 180° döner** | 280 ms, `easeOutCubic` |
+| Açılan kartın gölgesi | Normal gölgeden aktif gölgeye geçer | 200 ms |
+| Seçili karo | Kenar rengi ve zemin geçişi; **tik rozeti 0 → 1 ölçekle belirir** | 350 ms, `elasticOut` |
+| Kart görseli değişimi | Başka kayıtlı kart seçilince görsel **dikey eksen etrafında 90°'ye döner, içerik değişir, 0°'ye geri döner** (yatay çevirme hissi) | 380 ms, `easeInOut` |
+| Kart Ekle sheet'i | Aşağıdan yukarı kayma, arkada ekran %40 karartılır | 320 ms, `easeOutCubic` |
+| Yeni kayıtlı karo ekleme | Sağdan kayarak girer ve otomatik seçilir | 300 ms |
+| Adet değişimi | Sayı yukarı/aşağı kayarak değişir (artarken yukarı, azalırken aşağı) | 150 ms |
+| Toplam tutar değişimi | Rakamlar saydırılarak yeni değere akar | 500 ms, `easeOutCubic` |
+| "ÜCRETSİZ" rozeti | 0.7 → 1.0 ölçek + fade, hafif −6° dönüşten 0°'ye | 280 ms, `easeOutBack` |
+| Özet satırı vurgusu | Değişen satır arkasında `goldLight @ %35` parlaması yanıp söner | 600 ms |
+| Alan hata | Alan yatayda ±6 dp, 3 salınımla sallanır | 360 ms |
+| Alan geçerli | Sağdaki tik 0 → 1 ölçekle belirir | 300 ms, `elasticOut` |
+| Ana buton basma | Ölçek 0.97'ye iner, renk `bgDeep`e geçer | 90 ms |
+| Buton yükleme | Metin solar, ortada küçük yumurta loader belirir; buton genişliği korunur | 200 ms |
+| **Başarı bloğu** | Yukarıdan 24 dp kayarak + fade ile iner; **yeşil daire 0 → 1 ölçek (elasticOut, 450 ms)**, ardından daire çevresinde bir kez genişleyen ince halka (`success @ %40 → 0`, 600 ms); `HapticFeedback` hafif titreşim | 400 ms (blok), toplam ≈ 900 ms |
+| Başarısız blok | Aynı iniş; X ikonu ve blok çok hafif sallanır (±4 dp, 300 ms) | |
+
+Hareket azaltma (`disableAnimations`) açıkken: dönme/sallanma/halka/saydırma efektleri kapanır; yalnızca 150 ms'lik opaklık geçişleri kalır. Accordion yükseklik değişimi anlık olur.
+
+Dokunsal geri bildirim: karo seçimi hafif seçim titreşimi; başarılı ödeme orta şiddetli; hata güçlü.
+
+---
+
+## 10. DURUM VE İÇERİK KURALLARI
+
+- Yüklenme: sayfa ilk açılırken kartlar yerine **kremin tonlarında iskelet (shimmer)** gösterilir (ürün kartı, 3 satır).
+- Stok bitmişse ürün kartı gri tonlanır, "Tükendi" rozeti çıkar, alt buton pasif ve açıklamalı.
+- Ödeme yöntemleri yüklenemezse: "Ödeme yöntemleri alınamadı" bilgi bloğu + "Tekrar Dene".
+- İnternet yoksa üstte `warning` tonlu ince şerit; ödeme butonu pasif, adres doldurma devam eder.
+- Ücretsiz ödülde Adım 2/2 yoktur (bölüm 1).
+- Tüm fiyatlar backend'den gelir; ekranda hiçbir tutar istemcide hesaplanmaz.
+
+---
+
+## 11. RESPONSIVE
+
+- **Telefon (< 600 dp):** tek kolon, yukarıdaki gibi.
+- **Tablet (≥ 600 dp):** içerik ortalanır, maksimum genişlik 520 dp; geniş tablette **iki kolon**: solda ürün kartı + sipariş özeti (sabit), sağda adres/ödeme akışı. Alt buton sağ kolonun altına sabitlenir.
+- **Küçük telefon (< 360 dp):** ürün görseli 80 × 80'e iner; iki sütunlu alanlar tek sütuna döner; kart görseli oranını korur.
+- Metin ölçeği 1.3'e kadar taşma yok.
+
+---
+
+## 12. ERİŞİLEBİLİRLİK
+
+- Tüm etkileşimli öğeler ≥ 48 × 48 dp.
+- Accordion satırları "genişletilebilir / daraltılmış" durumunu ekran okuyucuya bildirir.
+- Seçili karo "seçili" olarak okunur; tik rozeti yalnızca görseldir.
+- Başarı/hata sonuçları **canlı bölge** olarak okunur.
+- Renk tek başına anlam taşımaz: hata = renk + ikon + metin; başarı = renk + tik + metin.
+- Kontrast: `outlineBrown` ve `textLabel` metinleri krem/fildişi zeminde ≥ 7:1; `textHint` ≥ 4.5:1; `goldDark` ikon/kenar ≥ 4:1; `textOnDark` bordo üzerinde > 9:1.
+
+---
+
+## 13. REFERANSTAN BİLİNÇLİ SAPMALAR (ve nedenleri)
+
+| Referansta | Bizde | Neden |
+|---|---|---|
+| Uygulama içi kart no / son kullanma / CVV alanları | PayTR güvenli çerçevesi | Kart verisi uygulamada toplanmaz, saklanmaz |
+| Kartın tam numarasını gösteren görsel | Maskeli numara | Güvenlik |
+| Kapıda ödeme, Netbanking, Cüzdan satırları | Yalnızca backend'in etkin kıldığı yöntemler | Sistemde olmayan yöntem gösterilmez |
+| İndigo + turkuaz | Bordo + `goldDark` | Oyunun renk kimliği |
+| Tek onay satırı (makbuz) | Üç ayrı onay (bilgilendirme, ön bilgilendirme/ödeme yükümlülüğü, pazarlama) | KVKK ve mesafeli satış gereklilikleri; pazarlama izni ayrı ve varsayılan boş |
+| Her siparişte 2 adım | Ücretsiz ödülde 1 adım | Ödeme gerekmiyor |
+| Adet seçici her üründe | Ödül ürününde sabit 1 | Ödül hakkı tek ürün içindir |
+| Başarı banner'ı hemen | Backend doğrulamasından sonra | Ödeme durumu istemciye güvenilmeden onaylanır |
+
+---
+
+## 14. ÖNCEKİ ORDER FORM BELGESİYLE İLİŞKİ
+
+- Bu belge **sayfa yerleşimini ve renk uygulamasını** belirler; önceki "Hümayun Ferman Sandığı" belgesindeki parşömen/fiş/pul/mühür gibi ağır görsel konsept **bu sayfalarda sadeleştirilmiştir**.
+- Önceki belgeden **korunanlar:** yumurta-dolum loader, yumurta şekilli çatlak detayı (yalnızca loader ve boş durum illüstrasyonlarında), alan hata sallanması, ebeveyn bandı ve alt sayfa mantığı, tüm yasal/güvenlik kuralları, erişilebilirlik ve performans ilkeleri.
+- İstenirse mühür/damga motifleri yalnızca **başarı anında** ve **ÜCRETSİZ rozetinde** küçük bir marka aksanı olarak tutulabilir; ana yerleşim referanstaki sade düzendir.
+- Focus rengi bu belgede `goldDark` olarak güncellenmiştir; `fieldFill`, `receipt`, `textLabel`, `textHint` token'ları önceki belgeden aynen kullanılır.

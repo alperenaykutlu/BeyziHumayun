@@ -1,0 +1,737 @@
+# WARNING & ALERT COMPONENT — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Uygulamanın tamamında kullanılacak merkezi uyarı, bilgilendirme ve onay component sistemi oluşturulmalıdır.
+
+Bütün ekranlarda birbirinden bağımsız AlertDialog, Snackbar veya özel uyarı widget'ları oluşturulmamalıdır.
+
+Merkezi sistem aşağıdaki ihtiyaçları karşılamalıdır:
+
+- Kullanıcıya bilgi verme.
+- Başarılı işlem bildirme.
+- Dikkat gerektiren durumları belirtme.
+- Hata mesajı gösterme.
+- Kullanıcıdan işlem onayı alma.
+- Tehlikeli işlemlerde tekrar onay isteme.
+- Oyun sırasında kısa süreli geri bildirim sunma.
+- Satın alma, ödül ve elmas işlemlerinde durum bildirme.
+- Reklam, bağlantı ve senkronizasyon sorunlarını gösterme.
+
+Uyarı sistemi bütün uygulamalarda ortak kullanılabilecek genişletilebilir bir component ailesi olmalıdır.
+
+## 2. ALERT TYPES — UYARI TÜRLERİ
+
+Dört temel uyarı tipi bulunmalıdır.
+
+### 2.1 INFO ALERT
+
+<text>Bilgilendirme</text>
+
+Kullanıcıya herhangi bir sorun veya tehlike bulunmadan bilgi vermek için kullanılır.
+
+Örnekler:
+- Yeni bir oyuncak alanı açıldı.
+- Yeni yumurta koleksiyonu başladı.
+- İnternet bağlantısı bekleniyor.
+- Profil bilgileriniz güncellendi.
+- Yeni bir özellik kullanıma açıldı.
+
+Tasarım:
+- Sakin ve sade görünüm.
+- Bilgi ikonu.
+- Açıklayıcı metin.
+- Gerektiğinde kapatma butonu.
+- Gereksiz animasyon kullanılmamalı.
+
+### 2.2 SUCCESS ALERT
+
+<text>Başarılı İşlem</text>
+
+Bir işlemin başarıyla tamamlandığını bildirmek için kullanılır.
+
+Örnekler:
+- 5 elmas kazandın!
+- Oyuncağın başarıyla sipariş edildi.
+- Yeni yumurta alanı açıldı.
+- Profilin oluşturuldu.
+- Satın alma işlemin tamamlandı.
+- Yeni koleksiyona başladın.
+
+Tasarım:
+- Başarı durumuyla uyumlu renk.
+- Check veya uygun başarı ikonu.
+- Kısa ve anlaşılır mesaj.
+- Gerektiğinde ödül animasyonu.
+- Otomatik kapanma desteği.
+
+Ödül veya satın alma gibi önemli işlemlerde bildirim yalnızca ilgili backend doğrulaması tamamlandıktan sonra gösterilmelidir.
+
+### 2.3 WARNING ALERT
+
+<text>Uyarı</text>
+
+Kullanıcının dikkat etmesi gereken ancak mutlaka hata anlamına gelmeyen durumlarda kullanılır.
+
+Örnekler:
+- Yeterli elmasın bulunmuyor.
+- İnternet bağlantısı kesildi.
+- Bu işlemi gerçekleştirirsen ilerlemen değişebilir.
+- Oyuncak şu anda stokta bulunmuyor.
+- Reklam henüz yüklenmedi.
+- Ücretsiz ödül hakkın bulunmuyor.
+- Bu işlem geri alınamayabilir.
+
+Tasarım:
+- Dikkat çekici fakat rahatsız etmeyen görünüm.
+- Uyarı ikonu.
+- Açıklayıcı metin.
+- Gerektiğinde çözüm önerisi.
+- Gerekli durumlarda aksiyon butonları.
+
+Warning, Error ile karıştırılmamalıdır.
+
+### 2.4 ERROR ALERT
+
+<text>Hata</text>
+
+Bir işlemin başarısız olduğu durumlarda kullanılır.
+
+Örnekler:
+- Kayıt işlemi başarısız.
+- Sunucuya bağlanılamadı.
+- Oyuncak siparişi oluşturulamadı.
+- Ödeme doğrulanamadı.
+- Veri senkronizasyonu başarısız.
+- Reklam yüklenirken hata oluştu.
+- Soru yüklenemedi.
+
+Tasarım:
+- Hata durumunu açıkça belli eden görünüm.
+- Error ikonu.
+- Kullanıcı tarafından anlaşılabilir mesaj.
+- Gerektiğinde tekrar deneme aksiyonu.
+- Teknik hata ayrıntıları kullanıcıya gösterilmemeli.
+
+Stack trace, API response detayları, veritabanı hata mesajları ve güvenlik bilgileri kullanıcı arayüzüne yansıtılmamalıdır.
+
+---
+
+# 3. ALERT DISPLAY TYPES — GÖSTERİM TÜRLERİ
+
+Uyarılar yalnızca tek bir AlertDialog şeklinde tasarlanmamalıdır.
+
+Farklı kullanım senaryoları için dört ayrı gösterim biçimi oluşturulmalıdır.
+
+## 3.1 INLINE ALERT
+
+Ekranın belirli bir bölümünde, ilgili içeriğin yanında gösterilen uyarıdır.
+
+Kullanım alanları:
+- Profil sayfası.
+- Oyuncak detay sayfası.
+- Satın alma ekranı.
+- Elmas mağazası.
+- İnternet bağlantı bilgisi.
+- Form doğrulama hataları.
+
+Özellikler:
+- İlgili component içerisinde gösterilmeli.
+- Ekranın tamamını kaplamamalı.
+- İkon ve mesaj içermeli.
+- İstenirse aksiyon butonu bulunmalı.
+- Otomatik kapanma zorunlu olmamalı.
+- Aynı anda birden fazla inline alert gösterilebilmeli.
+
+Örnek:
+
+"İnternet bağlantın bulunmuyor. Kayıtlı oyun verilerin çevrimdışı kullanılabilir."
+
+## 3.2 TOAST / SNACKBAR ALERT
+
+Kullanıcıya kısa süreli bilgi vermek için kullanılır.
+
+Kullanım alanları:
+- Elmas kazanma.
+- Profil güncelleme.
+- Koleksiyon ilerlemesi.
+- Başarılı seçim.
+- Küçük hata bildirimleri.
+- Bağlantı durumunun değişmesi.
+
+Özellikler:
+- Ekranın üstünde veya altında gösterilebilmeli.
+- Varsayılan olarak alt konum tercih edilmeli.
+- İçerikle çakışmamalı.
+- Kısa animasyonla görünmeli.
+- Belirlenen süre sonunda kapanmalı.
+- Kullanıcı isterse kapatabilmeli.
+- Birden fazla mesaj geldiğinde kuyruk sistemi kullanılmalı.
+
+Önerilen süreler:
+
+| Tip | Süre |
+|---|---:|
+| Info | 3 saniye |
+| Success | 3 saniye |
+| Warning | 4 saniye |
+| Error | 5 saniye |
+
+Önemli hata mesajlarında otomatik kapanma devre dışı bırakılabilmelidir.
+
+Toast bildirimi uygulamanın ana etkileşimini engellememelidir.
+
+## 3.3 ALERT DIALOG
+
+Kullanıcının dikkatini belirli bir konuya çekmek için ekranın merkezinde gösterilir.
+
+Kullanım alanları:
+- Önemli uyarılar.
+- İşlem başarısızlığı.
+- Satın alma doğrulama sorunları.
+- Oturum süresinin dolması.
+- İnternet bağlantısı nedeniyle işlemin tamamlanamaması.
+- Kritik oyun ilerleme uyarıları.
+
+Özellikler:
+- Ortalanmış dialog.
+- Arka planda kontrollü karartma.
+- Başlık.
+- Açıklama.
+- İkon veya görsel.
+- Bir veya iki aksiyon butonu.
+- Gerektiğinde kapatma butonu.
+
+Dialog tasarımı standart Flutter AlertDialog görünümünde bırakılmamalıdır.
+
+Uygulamanın genel tasarım diliyle uyumlu özel bir component oluşturulmalıdır.
+
+## 3.4 CONFIRMATION DIALOG
+
+Kullanıcının bir işlemi gerçekleştirmeden önce onay vermesini gerektiren component'tir.
+
+Kullanım alanları:
+- Oyuncağı sipariş et.
+- Ücretsiz ödül hakkını kullan.
+- Hesabı sil.
+- Oyun ilerlemesini sıfırla.
+- Elmas harca.
+- Satın alma işlemini tamamla.
+- Oturumu kapat.
+- Önemli bir seçimi değiştir.
+
+Özellikler:
+- İşlem başlığı.
+- İşlem açıklaması.
+- İşlemin olası sonucu.
+- İptal butonu.
+- Onay butonu.
+- Gerektiğinde işlem sırasında loading durumu.
+
+Yıkıcı işlemlerde onay butonu açıkça belirtilmelidir.
+
+Örnek:
+
+Başlık:
+"İlerlemeni sıfırlamak istiyor musun?"
+
+Açıklama:
+"Bu işlem mevcut oyun ilerlemeni silebilir. Devam etmek istediğine emin misin?"
+
+Butonlar:
+- Vazgeç
+- Sıfırla
+
+---
+
+# 4. VISUAL DESIGN SYSTEM
+
+## 4.1 General Design
+
+Uyarı tasarımı oyunun renkli ve modern atmosferine uyum sağlamalıdır.
+
+Tasarım:
+- Yumuşak köşeler.
+- Dengeli iç boşluklar.
+- Net tipografi.
+- Düzgün ikon hizalaması.
+- Kontrollü gölge.
+- Gerekli yerlerde hafif gradient.
+- Tutarlı renk paleti.
+
+Aşırı glow, blur ve sürekli animasyon kullanılmamalıdır.
+
+## 4.2 Alert Color Tokens
+
+Uyarı renkleri merkezi Theme üzerinden yönetilmelidir.
+
+Tanımlanacak renk token'ları:
+
+- infoBackground
+- infoForeground
+- infoBorder
+- successBackground
+- successForeground
+- successBorder
+- warningBackground
+- warningForeground
+- warningBorder
+- errorBackground
+- errorForeground
+- errorBorder
+- neutralBackground
+- neutralForeground
+
+Light ve Dark Theme desteği bulunmalıdır.
+
+Renkler hardcoded şekilde farklı alert widget'larına yazılmamalıdır.
+
+Renk tek başına uyarı türünü ifade etmek için kullanılmamalıdır. Her türün kendisine ait ikonu ve metinsel açıklaması olmalıdır.
+
+## 4.3 Icons
+
+Her uyarı türünün kendine ait ikonu olmalıdır.
+
+- Info: info
+- Success: circle-check
+- Warning: triangle-alert
+- Error: circle-x
+- Close: x
+- Retry: refresh-cw
+- Confirm: check
+- Cancel: ban
+
+Lucide ikon sistemi kullanılmalıdır.
+
+İkon boyutları merkezi olarak yönetilmelidir.
+
+---
+
+# 5. ALERT COMPONENT API
+
+Her alert component ortak yapılandırılabilir parametreleri desteklemelidir.
+
+## 5.1 Common Parameters
+
+- title
+- message
+- type
+- displayType
+- icon
+- isVisible
+- isDismissible
+- autoDismiss
+- duration
+- position
+- backgroundColor
+- foregroundColor
+- borderColor
+- borderRadius
+- padding
+- margin
+- semanticLabel
+- animationEnabled
+- showIcon
+
+## 5.2 Action Parameters
+
+- primaryActionLabel
+- secondaryActionLabel
+- onPrimaryAction
+- onSecondaryAction
+- isLoading
+- isPrimaryActionEnabled
+- isSecondaryActionEnabled
+
+Aksiyon callback'leri asenkron işlemleri desteklemelidir.
+
+Buton component'i daha önce tanımlanan merkezi Button Component üzerinden kullanılmalıdır.
+
+Alert Component içerisinde yeniden buton tasarımı oluşturulmamalıdır.
+
+## 5.3 Custom Content
+
+Gerektiğinde alert içerisinde özel içerik gösterilebilmelidir.
+
+Örnekler:
+- Elmas simgesi ve miktarı.
+- Oyuncak görseli.
+- Sipariş özeti.
+- İnternet bağlantı durumu.
+- Ödül açıklaması.
+- İşlem sonucu.
+
+Custom content eklenmesi temel Alert component yapısını bozmamalıdır.
+
+---
+
+# 6. ANIMATION SYSTEM
+
+Kullanılacak paketler:
+
+- flutter_animate
+- animations
+- rive
+- lottie
+
+## 6.1 Entry Animation
+
+Alert ekrana geldiğinde:
+
+- Hafif opacity geçişi.
+- Kontrollü scale animasyonu.
+- Gerektiğinde slide transition.
+
+Dialog için merkezden açılma animasyonu tercih edilmelidir.
+
+Toast için alttan veya üstten kayma animasyonu kullanılmalıdır.
+
+## 6.2 Exit Animation
+
+Alert kapanırken:
+
+- Opacity azaltılmalı.
+- Hafif scale veya slide kullanılabilir.
+- Animasyon tamamlandıktan sonra widget kaldırılmalı.
+
+## 6.3 Success Animation
+
+Başarı durumlarında:
+- Check ikonunun kısa animasyonu.
+- Hafif scale.
+- Kontrollü parıltı.
+
+Büyük ödül bildirimleri için Lottie veya Rive animasyonu kullanılabilir.
+
+## 6.4 Error Animation
+
+Hata durumlarında:
+- Kısa ve kontrollü shake animasyonu.
+- Error ikonunun görünmesi.
+- Görsel durum değişimi.
+
+Sürekli veya kullanıcıyı rahatsız eden animasyonlardan kaçınılmalıdır.
+
+Reduced Motion ayarı desteklenmelidir.
+
+---
+
+# 7. ALERT QUEUE MANAGEMENT
+
+Toast ve snackbar bildirimleri için merkezi bir kuyruk sistemi kurulmalıdır.
+
+Kurallar:
+
+- Aynı anda birden fazla toast üst üste bindirilmemeli.
+- Yeni bildirimler kontrollü şekilde kuyruğa alınmalı.
+- Öncelik seviyesi desteklenmeli.
+- Aynı mesajın tekrar tekrar gösterilmesi engellenebilmeli.
+- Kullanıcı etkileşimi sırasında önemli mesajlar kaybolmamalı.
+- Kritik uyarılar düşük öncelikli mesajların önüne geçebilmelidir.
+
+Önerilen öncelik:
+
+1. Critical Error
+2. Error
+3. Warning
+4. Success
+5. Info
+
+Aynı mesajın kısa sürede tekrar gönderilmesini önlemek için deduplication mekanizması bulunmalıdır.
+
+Kuyrukta bekleyen eski ve artık geçerliliğini yitirmiş bildirimler kontrol edilmelidir.
+
+Dialog ile toast aynı anda gösterildiğinde görsel çakışma engellenmelidir.
+
+---
+
+# 8. APPLICATION INTEGRATION
+
+Alert sistemi uygulamanın bütün modüllerinde kullanılabilmelidir.
+
+## 8.1 Authentication
+
+- Kayıt başarılı.
+- Kayıt başarısız.
+- Google giriş başarısız.
+- Oturum süresi doldu.
+- Profil kurulumu tamamlanmadı.
+
+## 8.2 Egg System
+
+- Yumurta açıldı.
+- Yeni yumurta alanı açıldı.
+- Yumurta ilerlemesi kaydedildi.
+- Yumurta tamamlanamadı.
+- Soru yüklenemedi.
+
+## 8.3 Diamond System
+
+- 5 elmas kazanıldı.
+- Yetersiz elmas.
+- Elmas işlemi tamamlandı.
+- Satın alma doğrulanamadı.
+- Ödül beklemede.
+
+## 8.4 Toy System
+
+- Oyuncak alanı açıldı.
+- Ücretsiz oyuncak hakkı kazanıldı.
+- Ücretsiz ödül hakkı kullanıldı.
+- Oyuncak siparişi oluşturuldu.
+- Oyuncak stokta bulunmuyor.
+- Sipariş iptal edildi.
+- Ödeme başarısız.
+
+## 8.5 Ads System
+
+- Reklam yüklenemedi.
+- Ödüllü reklam tamamlandı.
+- Reklam ödülü doğrulanıyor.
+- Reklam ödülü onaylanamadı.
+- Premium nedeniyle reklamlar devre dışı.
+
+## 8.6 Network & Synchronization
+
+- İnternet bağlantısı kesildi.
+- Bağlantı yeniden kuruldu.
+- Veriler senkronize edildi.
+- Senkronizasyon bekliyor.
+- Sunucuya ulaşılamıyor.
+
+---
+
+# 9. STATE MANAGEMENT
+
+Flutter Riverpod kullanılmalıdır.
+
+Uyarı sistemi merkezi olarak yönetilmeli ancak ekranların kendi iş mantığından bağımsız olmalıdır.
+
+Alert state aşağıdaki özellikleri desteklemelidir:
+
+- currentAlert
+- alertQueue
+- isDialogVisible
+- isToastVisible
+- isLoading
+- priority
+- alertHistory (gerektiğinde)
+
+Her alert benzersiz bir ID taşımalıdır.
+
+Kullanıcı bir alert'i kapattığında yalnızca ilgili alert kaldırılmalıdır.
+
+Global alert controller bütün sayfalardan erişilebilir olmalıdır.
+
+Ancak her widget kendi ihtiyacına göre bağımsız inline alert kullanabilmelidir.
+
+Repository veya DataSource katmanları Flutter Alert widget'larına bağımlı olmamalıdır.
+
+Hata modelleri UI katmanında kullanıcı dostu mesajlara dönüştürülmelidir.
+
+---
+
+# 10. CLEAN ARCHITECTURE INTEGRATION
+
+Alert Component yalnızca Presentation katmanına ait olmalıdır.
+
+Domain katmanı AlertDialog veya Toast gibi Flutter kavramlarını bilmemelidir.
+
+Örneğin:
+
+Backend ödeme hatası döndürür.
+
+Application/UseCase işlemi yönetir.
+
+Presentation Controller sonucu değerlendirir.
+
+Alert Controller kullanıcıya uygun hata mesajını gösterir.
+
+Kullanıcıya teknik backend mesajı doğrudan gösterilmez.
+
+Aynı yaklaşım Firebase, Drift, AdMob ve satın alma işlemlerinde de uygulanmalıdır.
+
+Alert component'inin kendisi:
+- HTTP isteği atmamalı.
+- Firestore erişimi yapmamalı.
+- Elmas eklememeli.
+- Ödeme doğrulamamalı.
+- Reklam başlatmamalı.
+- Oyun ilerlemesini değiştirmemelidir.
+
+Yalnızca aldığı state ve callback'lere göre çalışmalıdır.
+
+---
+
+# 11. RESPONSIVE DESIGN
+
+- Telefon ve tabletlerde desteklenmelidir.
+- Dialog genişliği ekranın tamamını kaplamamalıdır.
+- Küçük ekranlarda metin taşmamalıdır.
+- Uzun açıklamalar gerektiğinde kaydırılabilmelidir.
+- Butonlar küçük ekranlarda alt alta yerleşebilmelidir.
+- Toast ekranın önemli etkileşim alanlarını kapatmamalıdır.
+- SafeArea dikkate alınmalıdır.
+- Klavye açıkken uygun konumlandırma yapılmalıdır.
+
+Önerilen dialog genişliği maksimum 440 dp olacak şekilde sınırlandırılabilir.
+
+Ekran boyutuna göre iç boşluklar ve tipografi ayarlanmalıdır.
+
+---
+
+# 12. ACCESSIBILITY
+
+- Semantics tanımlanmalı.
+- Ekran okuyucular alert başlığını ve mesajını okuyabilmeli.
+- Dialog açıldığında erişilebilirlik odağı doğru yere geçmeli.
+- Dialog kapandığında odak önceki etkileşim alanına dönebilmeli.
+- Kapatma butonları anlamlı label taşımalı.
+- Renk kontrastı korunmalı.
+- Animasyon azaltma tercihi desteklenmeli.
+- Dokunma alanları yeterli olmalı.
+- Toast mesajlarının ekran okuyucular tarafından bildirilmesi sağlanmalı.
+
+Çocuk kullanıcıların okuyamayabileceği durumlar için gerektiğinde sesli uyarı veya görsel yönlendirme eklenebilmelidir.
+
+---
+
+# 13. SECURITY & PRIVACY
+
+- Kullanıcıya hassas bilgiler gösterilmemeli.
+- Token ve oturum verileri alert içerisinde yer almamalı.
+- Teknik hata mesajları gizlenmeli.
+- Ödeme bilgileri açık biçimde gösterilmemeli.
+- Başka kullanıcıların bilgileri alert üzerinden erişilebilir olmamalı.
+- Çocuklara yönelik mesajlar açık ve anlaşılır olmalı.
+
+Alert history tutulacaksa gereksiz kişisel veri saklanmamalıdır.
+
+---
+
+# 14. PERFORMANCE
+
+- Gereksiz widget rebuild önlenmeli.
+- Alert animasyonları hafif olmalı.
+- Aynı anda çok fazla animasyon çalıştırılmamalı.
+- Dialog dispose işlemleri doğru yapılmalı.
+- Toast timer yaşam döngüsü doğru yönetilmeli.
+- Kuyruk sistemi bellek sızıntısına neden olmamalı.
+- Sayfa değişimlerinde artık geçerli olmayan alert'ler kontrollü temizlenmeli.
+
+---
+
+# 15. KULLANILACAK PAKETLER
+
+| Paket | Kullanım amacı |
+|---|---|
+| flutter_riverpod | Merkezi alert state yönetimi |
+| flutter_animate | Toast ve dialog animasyonları |
+| animations | Sayfa ve dialog geçişleri |
+| rive | Özel animasyonlu uyarılar |
+| lottie | Başarı ve ödül animasyonları |
+| modal_bottom_sheet | Gerektiğinde özel onay ve bilgi pencereleri |
+| flutter_screenutil | Responsive ölçüler |
+| gap | Component boşlukları |
+| flutter_svg | SVG ikonlar |
+| lucide | Alert ikonları |
+| auto_size_text | Uzun mesajların kontrolü |
+| flutter_platform_widgets | Platform uyumlu gösterimler |
+| flutter_test | Widget testleri |
+| mocktail | Controller ve servis testleri |
+
+Not: awesome_notifications, işletim sistemi seviyesinde yerel bildirimler içindir. Bu component'in temel in-app alert sistemi olarak kullanılmamalıdır.
+
+---
+
+# 16. TEST REQUIREMENTS
+
+## Unit Tests
+
+- Alert oluşturma.
+- Alert kuyruğu.
+- Öncelik sıralaması.
+- Duplicate alert engelleme.
+- Otomatik kapanma.
+- Manuel kapatma.
+- Alert state güncelleme.
+- Asenkron aksiyon yönetimi.
+
+## Widget Tests
+
+- Info alert görünümü.
+- Success alert görünümü.
+- Warning alert görünümü.
+- Error alert görünümü.
+- Toast görünümü.
+- Dialog görünümü.
+- Confirmation dialog görünümü.
+- Action butonları.
+- Loading state.
+- Responsive tasarım.
+- Accessibility semantics.
+
+## Golden Tests
+
+Her alert türü ve gösterim biçimi için golden test hazırlanmalıdır.
+
+Test kombinasyonları:
+- Light Theme.
+- Dark Theme.
+- Normal.
+- Uzun açıklama.
+- İki aksiyonlu görünüm.
+- Loading.
+- Error.
+- Success.
+
+## Integration Tests
+
+- Kayıt hatası bildirimi.
+- Ödül kazanma bildirimi.
+- Satın alma onay dialog'u.
+- Sipariş hatası.
+- İnternet kesilmesi.
+- Senkronizasyon bildirimi.
+- Birden fazla alert'in kuyrukta gösterilmesi.
+
+---
+
+# 17. ACCEPTANCE CRITERIA
+
+- [ ] Info Alert tamamlandı.
+- [ ] Success Alert tamamlandı.
+- [ ] Warning Alert tamamlandı.
+- [ ] Error Alert tamamlandı.
+- [ ] Inline Alert tamamlandı.
+- [ ] Toast/Snackbar tamamlandı.
+- [ ] Alert Dialog tamamlandı.
+- [ ] Confirmation Dialog tamamlandı.
+- [ ] Merkezi Alert Controller tamamlandı.
+- [ ] Alert Queue Management tamamlandı.
+- [ ] Öncelik ve duplicate kontrolü tamamlandı.
+- [ ] Loading ve disabled durumları tamamlandı.
+- [ ] Merkezi Button Component entegrasyonu tamamlandı.
+- [ ] Light ve Dark Theme desteği tamamlandı.
+- [ ] Responsive tasarım tamamlandı.
+- [ ] Accessibility kontrolleri tamamlandı.
+- [ ] Unit ve Widget testleri başarılı.
+- [ ] Golden testler başarılı.
+- [ ] Integration testleri başarılı.
+
+---
+
+# 18. FINAL DEVELOPMENT RULES
+
+1. Bütün uygulamada ortak Alert Design System kullanılmalıdır.
+2. Her sayfada özel ve birbirinden farklı uyarı tasarımları oluşturulmamalıdır.
+3. İş mantığı alert widget'larına yazılmamalıdır.
+4. Uyarıların state yönetimi merkezi olmalıdır.
+5. Kritik işlemlerde onay mekanizması bulunmalıdır.
+6. Basit bilgilendirmeler kullanıcı etkileşimini engellememelidir.
+7. Teknik hata mesajları kullanıcıya gösterilmemelidir.
+8. Başarı mesajları backend doğrulaması gerektiren işlemlerde erken gösterilmemelidir.
+9. Çocuk kullanıcılar için anlaşılır metinler kullanılmalıdır.
+10. Tüm alert'ler responsive ve erişilebilir olmalıdır.
+
+**SONUÇ:** Warning & Alert Component, uygulamanın tüm modüllerinde ortak kullanılacak merkezi bir kullanıcı geri bildirim sistemi olarak geliştirilmelidir. Bilgilendirme, hata, başarı, uyarı ve onay mekanizmaları aynı tasarım sistemini kullanmalı ancak farklı kullanım senaryolarına uygun davranmalıdır.

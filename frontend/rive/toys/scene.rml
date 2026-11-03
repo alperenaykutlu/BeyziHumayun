@@ -1,0 +1,30 @@
+<Rive version="1" kind="fragment">
+  <Artboard width="240" height="240" defaultStateMachineId="0:10" name="ToyDisplay" id="0:1">
+    <Image x="120" y="105" assetId="0:100" name="Bear" id="0:2"/>
+    <Image x="120" y="120" assetId="0:101" name="GlassAndBase" id="0:3"/>
+    <StateMachine name="Display" id="0:10">
+      <StateMachineLayer name="Idle" id="0:11">
+        <AnyState x="200" y="-120"/>
+        <ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:12"/></EntryState>
+        <AnimationState x="200" animationId="0:13" id="0:12"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation loopValue="loop" duration="120" name="idle" id="0:13">
+      <KeyedObject objectId="0:2">
+        <KeyedProperty propertyKey="14">
+          <KeyFrameDouble value="105" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="101" frame="60" interpolationType="linear"/>
+          <KeyFrameDouble value="105" frame="120" interpolationType="linear"/>
+        </KeyedProperty>
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble value="-0.035" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="0.035" frame="60" interpolationType="linear"/>
+          <KeyFrameDouble value="-0.035" frame="120" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <ImageAsset file="bear.png" name="Bear" id="0:100"/>
+  <ImageAsset file="dome.png" name="GlassAndBase" id="0:101"/>
+</Rive>

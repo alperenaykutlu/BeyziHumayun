@@ -1,0 +1,1558 @@
+# PAYMENT MANAGEMENT SYSTEM — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Uygulamada bütün ödeme işlemleri merkezi bir Payment Management System üzerinden yönetilmelidir.
+
+Ödeme sistemi iki temel ödeme sağlayıcısını kullanacaktır:
+
+1. PayTR — Fiziksel oyuncak siparişleri.
+2. Google Play Billing — Android dijital ürün ve abonelik satın alımları.
+
+iOS dağıtımında dijital ürünler için Apple In-App Purchase kullanılmalıdır.
+
+Sistemin temel hedefi yalnızca ödeme almak değildir. Ödeme sağlayıcısı, backend, sipariş sistemi, kullanıcı bakiyesi ve ürün teslimatı arasında tutarlı veri akışını garanti altına almaktır.
+
+Özellikle aşağıdaki hata senaryoları sistem tarafından yönetilmelidir:
+
+- Ödeme gerçekleşir ancak backend'e bildirim ulaşmaz.
+- Ödeme gerçekleşir ancak sipariş oluşturulamaz.
+- Backend ödeme başarılı olarak işaretler ancak ödeme sağlayıcısı işlemi başarısız olarak görür.
+- Ödeme başarılı olur ancak elmas kullanıcı hesabına eklenmez.
+- Elmas eklenir ancak ödeme sonradan iptal edilir veya iade edilir.
+- Ödeme sayfası kapanır ancak sağlayıcıda işlem devam eder.
+- Uygulama ödeme sırasında çöker.
+- Kullanıcı ödeme butonuna birden fazla kez basar.
+- Aynı webhook birden fazla kez gelir.
+- Ödeme başarılı olur ancak ürün teslimatı gerçekleştirilemez.
+- Sağlayıcı ile backend verileri arasında tutarsızlık oluşur.
+
+Bu sorunların çözümü için Saga Pattern, Transactional Outbox, Idempotency, Payment Reconciliation, Rate Limiting, Bulkhead ve Circuit Breaker kullanılmalıdır.
+
+**Temel prensip: Kullanıcı arayüzü hiçbir zaman kendi başına bir ödemeyi başarılı olarak işaretleyemez. Ödeme durumu backend tarafından doğrulanmalıdır.**
+
+---
+
+# 2. PAYMENT PROVIDER ROUTING
+
+## 2.1 Ödeme sağlayıcısının seçilmesi
+
+Ödeme sağlayıcısı kullanıcıya rastgele seçtirilmemelidir.
+
+Satın alınmak istenen ürünün türüne ve uygulamanın platformuna göre uygun ödeme sağlayıcısı belirlenmelidir.
+
+### Fiziksel ürünler
+
+Örnek:
+- Peluş oyuncak.
+- Araba.
+- Dinozor figürü.
+- Robot.
+- Fiziksel oyuncak siparişi.
+
+Ödeme yöntemi:
+
+PayTR.
+
+### Android dijital ürünler
+
+Örnek:
+- 50 elmas.
+- 100 elmas.
+- 500 elmas.
+- Premium abonelik.
+- Reklamsız kullanım.
+
+Ödeme yöntemi:
+
+Google Play Billing.
+
+### iOS dijital ürünler
+
+Örnek:
+- Elmas paketleri.
+- Premium abonelik.
+- Reklamsız kullanım.
+
+Ödeme yöntemi:
+
+Apple In-App Purchase.
+
+### Önemli ödeme politikası
+
+Google Play üzerinden dağıtılan uygulamada uygulama içinde kullanılan dijital ürünlerin satışı normal şartlarda Google Play Billing ile yapılmalıdır.
+
+Fiziksel oyuncak satışında Google Play Billing kullanılmamalıdır.
+
+PayTR, fiziksel oyuncak siparişlerinin ödemesi için kullanılmalıdır.
+
+Platforma özgü istisnalar ancak Google veya Apple tarafından ilgili pazarda açıkça izin verilen program ve koşullar kapsamında değerlendirilmelidir.
+
+## 2.2 Product Type
+
+Her ürünün ödeme kategorisi bulunmalıdır.
+
+- physical_good
+- digital_consumable
+- digital_subscription
+
+Payment Router bu kategoriye göre sağlayıcı seçmelidir.
+
+Bir ürünün yanlış ödeme sağlayıcısıyla satın alınması engellenmelidir.
+
+---
+
+# 3. PAYMENT PAGE — UI/UX
+
+## 3.1 Genel Tasarım
+
+Ödeme ekranı güven veren, sade ve kullanıcıya işlemin durumunu açıkça anlatan bir tasarıma sahip olmalıdır.
+
+Üst alan:
+- Geri butonu.
+- Ödeme başlığı.
+- Sipariş numarası veya işlem referansı.
+
+Orta alan:
+- Satın alınan ürün.
+- Ürün görseli.
+- Ürün adı.
+- Adet.
+- Birim fiyat.
+- Toplam tutar.
+- Para birimi.
+
+Ödeme yöntemi alanı:
+- PayTR.
+- Google Play.
+- Apple In-App Purchase.
+
+Yalnızca ilgili platform ve ürün türü için geçerli yöntemler gösterilmelidir.
+
+Alt alan:
+- Toplam ödeme tutarı.
+- Ödeme koşulları.
+- Güvenli ödeme bilgilendirmesi.
+- Onay ve ödeme butonu.
+
+Fiziksel oyuncak siparişinde teslimat adresi ve varsa kargo tutarı ödeme onayından önce gösterilmelidir.
+
+## 3.2 Payment Button
+
+Ödeme butonu merkezi Button Component kullanılacak şekilde tasarlanmalıdır.
+
+Desteklenecek durumlar:
+
+- idle
+- validating
+- creatingPayment
+- redirecting
+- processing
+- paymentPending
+- completed
+- failed
+- disabled
+
+Ödeme başlatıldıktan sonra buton kilitlenmelidir.
+
+Aynı ödeme isteği için kontrolsüz şekilde ikinci bir işlem oluşturulmamalıdır.
+
+Kullanıcı ödeme ekranından geri döndüğünde ödeme sonucu tekrar backend üzerinden sorgulanmalıdır.
+
+## 3.3 Payment Status Screen
+
+Ödeme tamamlandığında doğrudan başarı ekranı gösterilmemelidir.
+
+Önce backend'deki gerçek işlem durumu kontrol edilmelidir.
+
+Gösterilecek durumlar:
+
+**İşlem bekleniyor**
+- Ödemen kontrol ediliyor.
+- Lütfen işlem sonuçlanana kadar tekrar ödeme yapma.
+
+**Ödeme doğrulanıyor**
+- Ödeme sağlayıcısından onay bekleniyor.
+- İşlemin sunucu tarafında kontrol ediliyor.
+
+**Ödeme başarılı**
+- Ödemen doğrulandı.
+- Siparişin veya dijital ürünün işleniyor.
+
+**Ödeme başarısız**
+- Ödeme tamamlanamadı.
+- Yeniden deneyebilir veya ödeme yöntemini değiştirebilirsin.
+
+**Geri ödeme süreci**
+- İade talebin işleme alındı.
+- İşlem durumunu buradan takip edebilirsin.
+
+Ödeme sonucu belirsizken kullanıcının tekrar ödeme başlatması engellenmeli veya önceki işlemin durumu kesinleştirilmelidir.
+
+---
+
+# 4. PAYMENT STATE MACHINE
+
+Ödeme durumları merkezi bir State Machine üzerinden yönetilmelidir.
+
+Ödeme, sipariş ve ürün teslimatı için ayrı state machine bulunmalıdır.
+
+Birbirlerinden bağımsız olmalarına rağmen tanımlı event'lerle haberleşmelidirler.
+
+## 4.1 Payment States
+
+- created
+- pending
+- requires_action
+- processing
+- authorized
+- captured
+- failed
+- cancelled
+- refund_pending
+- partially_refunded
+- refunded
+- disputed
+- chargeback
+
+Her sağlayıcı bu durumların tamamını desteklemeyebilir. Sağlayıcıya ait durumlar merkezi ödeme durumlarına kontrollü biçimde eşlenmelidir.
+
+## 4.2 Order States
+
+- created
+- awaiting_payment
+- payment_verified
+- fulfillment_pending
+- processing
+- prepared
+- shipped
+- delivered
+- cancelled
+- refund_pending
+- refunded
+
+## 4.3 Entitlement States
+
+Dijital satın almalar için:
+
+- pending
+- active
+- revoked
+- expired
+
+Örneğin kullanıcı 500 elmas satın aldığında:
+
+Payment = captured
+
+Entitlement = active
+
+Diamond Ledger = +500
+
+Bu üç işlem aynı mantıksal satın alma sürecinin parçalarıdır ancak ayrı kayıtlar olarak yönetilmelidir.
+
+## 4.4 State Transition Rules
+
+- failed durumundaki bir ödeme doğrudan captured durumuna geçirilmemelidir.
+- refunded durumundaki ödeme yeniden captured yapılamamalıdır.
+- captured ödeme başarısız gibi gösterilmemelidir.
+- Aynı başarılı callback ikinci kez bakiye artırmamalıdır.
+- Backend doğrulaması olmadan kullanıcıya başarılı satın alma hakkı verilmemelidir.
+- Terminal duruma ulaşmış işlemler yalnızca tanımlı iade veya düzeltme süreçleri üzerinden değiştirilebilmelidir.
+
+Her durum geçişi audit kaydına yazılmalıdır.
+
+---
+
+# 5. SAGA PATTERN — DISTRIBUTED TRANSACTION MANAGEMENT
+
+## 5.1 Amaç
+
+Ödeme sistemi birden fazla bağımsız bileşenden oluştuğu için tek bir veritabanı transaction'ı bütün sistemi kapsamaz.
+
+Örneğin:
+
+1. Google Play ödemeyi alır.
+2. Dart backend ödemeyi doğrular.
+3. Elmas bakiyesi güncellenir.
+4. Kullanıcının satın alma kaydı oluşturulur.
+5. Satın alma Google Play'e acknowledge edilir.
+
+Bu işlemlerin birinde sorun çıkması diğer sistemlerde tutarsızlık oluşturabilir.
+
+Bu nedenle Saga Pattern uygulanmalıdır.
+
+Saga, birden fazla bağımsız işlemden oluşan sürecin kontrollü biçimde yönetilmesini sağlar.
+
+İşlem başarısız olduğunda önceki adımların etkileri telafi işlemleriyle geri alınmalıdır.
+
+## 5.2 Saga Orchestration
+
+Saga Orchestrator ödeme akışını merkezi olarak yönetmelidir.
+
+Orchestrator:
+- İşlem başlatır.
+- Her aşamanın sonucunu kontrol eder.
+- Sonraki adıma geçer.
+- Hata durumlarını algılar.
+- Retry başlatır.
+- Gerekli olduğunda compensation çalıştırır.
+- İşlemin nihai durumunu kaydeder.
+
+Saga işlemleri için bağımsız bir state yönetimi bulunmalıdır.
+
+Örnek:
+
+PAYMENT_SAGA_STARTED
+
+PAYMENT_CREATED
+
+PAYMENT_PROVIDER_CONFIRMED
+
+PAYMENT_VERIFIED
+
+ENTITLEMENT_GRANTED
+
+ORDER_COMPLETED
+
+PAYMENT_SAGA_COMPLETED
+
+Başarısızlık durumunda:
+
+COMPENSATION_STARTED
+
+COMPENSATION_EXECUTED
+
+COMPENSATION_COMPLETED
+
+Her aşamanın sonucu kalıcı olarak kaydedilmelidir.
+
+## 5.3 Compensation Logic
+
+Bir işlem başarısız olduğunda sistem önceki verileri doğrudan silerek geri dönmemelidir.
+
+Dış ödeme sağlayıcısında gerçekleşmiş tahsilat gibi işlemler veritabanındaki bir satır silinerek geri alınamaz.
+
+Bu nedenle telafi edici işlemler kullanılmalıdır.
+
+Örnek:
+
+- Ödeme alındı ancak ürün teslim edilemiyor.
+- Ödeme iade süreci başlatılır.
+- Elmas verilmişse gerekiyorsa elmas entitlement geri alınır.
+- Sipariş refund_pending durumuna geçirilir.
+- İade sağlayıcı tarafından doğrulandıktan sonra refunded durumuna geçirilir.
+
+Finansal kayıtlar silinmemelidir.
+
+İade ve düzeltmeler yeni ters kayıtlar olarak ledger'a eklenmelidir.
+
+---
+
+# 6. SAGA FLOW — GOOGLE PLAY BILLING
+
+## 6.1 Normal Purchase Flow
+
+1. Kullanıcı elmas paketini veya Premium aboneliği seçer.
+2. Backend üzerinden satın alma oturumu veya ürün bilgisi doğrulanır.
+3. Google Play Billing satın alma ekranı açılır.
+4. Kullanıcı ödemeyi gerçekleştirir.
+5. Flutter purchase callback alır.
+6. purchaseToken backend'e iletilir.
+7. Backend Google Play Developer API üzerinden satın almayı doğrular.
+8. Purchase state kontrol edilir.
+9. Satın alma daha önce işlenmiş mi kontrol edilir.
+10. Ödeme ve entitlement kayıtları transaction içerisinde güncellenir.
+11. Elmas ledger kaydı oluşturulur veya Premium erişimi etkinleştirilir.
+12. İşlem kalıcı olarak kaydedildikten sonra satın alma Google Play'e acknowledge edilir veya consumable ürün için consume edilir.
+13. Backend sonucu Flutter'a döndürür.
+14. Kullanıcıya başarı ekranı gösterilir.
+
+## 6.2 Pending Purchase
+
+Google Play satın alma işlemi PENDING durumundaysa:
+
+- Elmas verilmemelidir.
+- Premium aktif edilmemelidir.
+- Purchase tamamlandı kabul edilmemelidir.
+- Google Play'in sonraki durum bildirimi beklenmelidir.
+
+PENDING işlem PURCHASED durumuna geçtiğinde yeniden doğrulama yapılmalıdır.
+
+## 6.3 Purchase Token
+
+Her Google Play işleminin purchaseToken değeri backend'de benzersiz olarak saklanmalıdır.
+
+Kurallar:
+
+- Aynı token ikinci kez işlenmemeli.
+- Token kullanıcı hesabıyla ilişkilendirilmeli.
+- Token güvenli şekilde saklanmalı.
+- Token doğrulaması Google Play Developer API üzerinden yapılmalı.
+- orderId tek başına duplicate satın alma kontrolü için kullanılmamalıdır.
+
+## 6.4 Google Play RTDN
+
+Real-time Developer Notifications kullanılmalıdır.
+
+Google Play satın alma durumundaki değişiklikleri backend'e bildirmelidir.
+
+RTDN geldiğinde:
+1. Pub/Sub mesajı alınır.
+2. Mesajın kimliği ve tekrarlanma durumu kontrol edilir.
+3. Mesaj kalıcı olarak kaydedilir.
+4. Purchase token alınır.
+5. Google Play Developer API üzerinden son durum doğrulanır.
+6. Backend satın alma durumu güncellenir.
+7. Gerekirse entitlement aktif edilir veya kaldırılır.
+
+RTDN mesajının kendisi nihai ödeme kanıtı kabul edilmemelidir. Tam durum Google Play Developer API üzerinden alınmalıdır.
+
+---
+
+# 7. SAGA FLOW — PAYTR
+
+## 7.1 Normal Physical Order Flow
+
+1. Kullanıcı oyuncak seçer.
+2. Backend ürün fiyatını ve stok durumunu kontrol eder.
+3. Sipariş oluşturulur.
+4. Sipariş awaiting_payment durumuna alınır.
+5. Ödeme denemesi oluşturulur.
+6. PayTR ödeme oturumu başlatılır.
+7. Kullanıcı PayTR ödeme ekranına yönlendirilir.
+8. Kullanıcı ödeme işlemini gerçekleştirir.
+9. PayTR backend'e callback gönderir.
+10. Callback hash doğrulaması yapılır.
+11. merchant_oid ile ödeme denemesi bulunur.
+12. Ödenen tutar, para birimi ve sipariş bilgileri doğrulanır.
+13. Callback olayı idempotent şekilde işlenir.
+14. Ödeme captured durumuna alınır.
+15. Transactional Outbox üzerinden sipariş işleme olayı oluşturulur.
+16. Sipariş fulfillment sistemine aktarılır.
+17. Başarılı sipariş kullanıcıya gösterilir.
+
+PayTR callback işlemleri kullanıcı oturumuna bağımlı olmamalıdır.
+
+Callback üzerinde yalnızca kalıcı olarak kaydedilebilen ve doğrulanabilen işlemler kabul edilmelidir.
+
+Tekrar gönderilen aynı callback ikinci sipariş veya ikinci ödeme kaydı oluşturmamalıdır.
+
+## 7.2 PayTR Callback Handling
+
+PayTR callback endpoint:
+
+- Login gerektirmemeli.
+- Session gerektirmemeli.
+- Hash doğrulaması yapmalı.
+- merchant_oid kontrolü yapmalı.
+- Tutar kontrolü yapmalı.
+- Para birimi kontrolü yapmalı.
+- Duplicate callback kontrolü yapmalı.
+- Callback'in sonucunu kalıcı olarak saklamalı.
+
+PayTR, callback isteğine başarılı kabul yanıtı olarak yalnızca `OK` bekler.
+
+Sistem geçerli bildirimi kalıcı biçimde kaydetmeden OK yanıtı vermemelidir.
+
+Kalıcı kayıt başarısız olursa callback'in yeniden gönderilebilmesini sağlayan hata yanıtı ve retry davranışı uygulanmalıdır.
+
+Callback işlendikten sonra sipariş işlemlerinin tamamlanması için ayrı worker kullanılmalıdır.
+
+---
+
+# 8. CRITICAL FAILURE SCENARIOS
+
+Bu bölüm sistemin en önemli güvenlik ve tutarlılık gereksinimidir.
+
+## 8.1 Scenario A — Payment Success, Backend Failure
+
+Durum:
+
+Kullanıcı ödemeyi gerçekleştirir.
+
+Ödeme sağlayıcısı tahsilatı başarılı olarak tamamlar.
+
+Ancak backend:
+- Çöker.
+- İnternet bağlantısını kaybeder.
+- Veritabanına yazamaz.
+- Callback alamaz.
+- Transaction tamamlayamaz.
+
+Sonuç:
+
+Kullanıcının parası alınmış ancak sistem satın almayı tamamlayamamıştır.
+
+Çözüm:
+
+- Payment attempt pending durumunda saklanmalı.
+- Provider callback tekrar gönderilebilmeli.
+- Google Play RTDN veya Purchase Token doğrulaması kullanılmalı.
+- Payment Reconciliation işlemi başlatılmalı.
+- Sağlayıcının gerçek ödeme durumu yeniden sorgulanmalı.
+- Ödeme başarılıysa backend işlemi yeniden devam ettirmeli.
+- Ürün teslim edilemiyorsa compensation süreci başlatılmalı.
+
+Ödeme başarılıysa yalnızca backend çöktü diye kullanıcıdan yeniden ödeme istenmemelidir.
+
+## 8.2 Scenario B — Backend Success, Payment Failure
+
+Durum:
+
+Backend ödeme başarılı olarak işaretler.
+
+Ancak:
+- PayTR işlemi başarısızdır.
+- Google Play işlemi PENDING durumundadır.
+- Ödeme sağlayıcısı tahsilat gerçekleştirmemiştir.
+
+Sonuç:
+
+Kullanıcı ödeme yapmadan elmas veya ürün kazanabilir.
+
+Çözüm:
+
+- İstemciden gelen başarı callback'i yeterli kabul edilmemeli.
+- Provider doğrulaması olmadan ödeme captured durumuna geçmemeli.
+- Dijital entitlement etkinleştirilmemeli.
+- Fiziksel sipariş fulfillment süreci başlatılmamalı.
+- Yanlışlıkla verilen entitlement varsa telafi işlemi uygulanmalı.
+- Anomali audit log'a kaydedilmeli.
+
+Bu senaryo normal mimaride mümkün olmamalıdır. Payment State Machine ve backend doğrulamasıyla önlenmelidir.
+
+## 8.3 Scenario C — UI Success, Backend and Provider Failure
+
+Durum:
+
+Flutter uygulaması kullanıcıya ödeme başarılı mesajı gösterir.
+
+Ancak:
+- PayTR tarafında ödeme başarısızdır.
+- Google Play tarafında satın alma gerçekleşmemiştir.
+- Backend'de geçerli ödeme kaydı bulunmamaktadır.
+
+Bu senaryo kullanıcıya yanlış bilgi verilmesinden kaynaklanır.
+
+Çözüm:
+
+- UI kendi başına success state oluşturamaz.
+- Başarı mesajı yalnızca backend doğrulaması sonrasında gösterilmelidir.
+- Kullanıcı ödeme ekranından dönünce backend status endpoint'i çağrılmalıdır.
+- Backend provider bilgisini doğrulamalıdır.
+- Sonuç kesin değilse pending ekranı gösterilmelidir.
+- Başarısızlık doğrulanınca failed durumu gösterilmelidir.
+
+Ödeme sayfasındaki redirect veya WebView kapanışı ödeme başarısının kanıtı değildir.
+
+## 8.4 Scenario D — Payment Success, Entitlement Failure
+
+Durum:
+
+Google Play ödeme başarılıdır.
+
+Ancak elmas bakiyesi güncellenemez.
+
+Çözüm:
+
+- Purchase token kaydedilmiş olmalıdır.
+- Purchase verification sonucu korunmalıdır.
+- Elmas ledger transaction yeniden denenebilmelidir.
+- Retry süreci idempotent olmalıdır.
+- Entitlement verilene kadar kullanıcıya pending durumu gösterilmelidir.
+- İşlem başarılı olduğunda Google Play acknowledgment/consume adımları tamamlanmalıdır.
+
+Satın alma karşılığı verilen dijital varlık kalıcı olarak kaybolmamalıdır.
+
+## 8.5 Scenario E — Duplicate Callback
+
+Durum:
+
+PayTR aynı callback'i birden fazla kez gönderir.
+
+Google Play RTDN aynı mesajı yeniden iletir.
+
+Çözüm:
+
+- Inbox pattern kullanılmalıdır.
+- Her event benzersiz kimlikle işlenmelidir.
+- İşlem daha önce tamamlandıysa yeniden çalıştırılmamalıdır.
+- Elmas veya sipariş ikinci kez oluşturulmamalıdır.
+- Provider'a gerekli başarılı callback yanıtı verilmelidir.
+
+## 8.6 Scenario F — Payment Success, Order Failure
+
+Durum:
+
+PayTR ödeme işlemi başarılıdır ancak oyuncak siparişi hazırlanamaz veya stok problemi oluşur.
+
+Çözüm:
+
+- Ürün stok rezervasyonu kontrol edilmeli.
+- Sipariş fulfillment başarısızsa retry yapılmalı.
+- Ürün tedarik edilemiyorsa refund süreci başlatılmalı.
+- Ödeme refunded durumuna geçene kadar iade bekleniyor olarak gösterilmelidir.
+- Kullanıcıya siparişin durumu açıkça bildirilmelidir.
+
+Stok rezervasyonu gibi geri alınabilir işlemler için ayrı compensation uygulanmalıdır.
+
+---
+
+# 9. PAYMENT RECONCILIATION — ÖDEME MUTABAKATI
+
+Sistemde düzenli çalışan Payment Reconciliation mekanizması bulunmalıdır.
+
+Bu mekanizma dış ödeme sağlayıcıları ile backend ödeme kayıtlarını karşılaştırır.
+
+Amaç:
+
+- Sağlayıcıda başarılı, backend'de pending olan işlemleri bulmak.
+- Backend'de başarılı, sağlayıcıda başarısız olan işlemleri tespit etmek.
+- Ödeme gerçekleşmiş ancak entitlement verilememiş kayıtları bulmak.
+- Çift sipariş veya çift elmas işlemlerini tespit etmek.
+- Uzun süredir pending kalan işlemleri incelemek.
+- İade işlemlerinin sonucunu doğrulamak.
+
+## 9.1 Reconciliation Flow
+
+1. Worker belirli aralıklarla çalışır.
+2. Süresi aşılmış pending işlemler alınır.
+3. Provider bilgileri sorgulanır.
+4. Backend ödeme kaydıyla karşılaştırılır.
+5. Tutarsızlıklar belirlenir.
+6. Güvenli otomatik düzeltme mümkünse uygulanır.
+7. Manuel inceleme gerekiyorsa işlem işaretlenir.
+8. Reconciliation sonucu audit kaydına yazılır.
+
+## 9.2 Reconciliation Scenarios
+
+| Provider | Backend | İşlem |
+|---|---|---|
+| Success | Pending | Ödemeyi doğrula ve akışı devam ettir |
+| Success | Failed | Tutarsızlık incelemesi ve gerekli telafi |
+| Failed | Success | Entitlement/order kontrolü ve telafi |
+| Pending | Pending | Beklemeye devam et |
+| Refunded | Captured | İade durumunu senkronize et |
+| Captured | Refunded | Otomatik yeniden ödeme oluşturma; tutarsızlığı incele |
+
+Otomatik düzeltme yalnızca güvenilir provider verisi ve tanımlı iş kurallarıyla yapılmalıdır.
+
+Belirsiz durumlarda rastgele ödeme veya iade işlemi başlatılmamalıdır.
+
+---
+
+# 10. TRANSACTIONAL OUTBOX & INBOX PATTERN
+
+## 10.1 Transactional Outbox
+
+Ödeme kaydı ile sonraki sistemlere gönderilecek event aynı veritabanı transaction'ı içerisinde yazılmalıdır.
+
+Örneğin:
+
+- Payment captured kaydı.
+- Ledger entry.
+- Order payment verified.
+- Outbox event.
+
+Bu kayıtlar atomik şekilde tamamlanmalıdır.
+
+Böylece veritabanı işlemi başarılı olup event gönderiminin kaybolması engellenir.
+
+Outbox Worker:
+- Bekleyen event'leri alır.
+- Event'i kuyruğa gönderir.
+- Başarılı işlenmesini takip eder.
+- Hata halinde tekrar dener.
+- İşlenen event'i completed olarak işaretler.
+
+## 10.2 Inbox Pattern
+
+Dış sistemlerden gelen event'ler önce kalıcı olarak kaydedilmelidir.
+
+Inbox kayıtlarında:
+
+- eventId
+- provider
+- transactionId
+- payloadHash
+- receivedAt
+- processingStatus
+- processedAt
+- retryCount
+
+bulunmalıdır.
+
+Aynı event tekrar geldiğinde ikinci defa işlenmemelidir.
+
+Provider callback'leri, RTDN ve diğer dış bildirimlerde bu mekanizma kullanılmalıdır.
+
+## 10.3 Database Transaction
+
+Payment, Order ve Ledger güncellemeleri mümkün olduğunca aynı backend transaction'ı içerisinde gerçekleştirilmelidir.
+
+Dış ödeme sağlayıcısıyla veritabanı arasında tek bir ACID transaction oluşturulamayacağı unutulmamalıdır.
+
+Bu sınır Saga ve Reconciliation ile yönetilmelidir.
+
+Firestore kullanılacaksa ödeme kayıtları ve outbox kayıtları Firestore transaction/batch mekanizmalarıyla tutarlı yönetilmelidir.
+
+Drift yalnızca mobil cihazdaki cache ve geçici istemci verileri için kullanılmalıdır.
+
+Ödeme kayıtlarının yetkili kaynağı mobil cihaz olmamalıdır.
+
+---
+
+# 11. FINANCIAL LEDGER SYSTEM
+
+Elmas ve ödeme sisteminde değiştirilemeyen finansal işlem geçmişi oluşturulmalıdır.
+
+Kullanıcının elmas bakiyesi doğrudan rastgele bir değer değiştirilerek güncellenmemelidir.
+
+Bütün değişiklikler ledger transaction üzerinden yapılmalıdır.
+
+## 11.1 Diamond Ledger
+
+İşlem türleri:
+
+- purchase_credit
+- reward_credit
+- gameplay_debit
+- refund_debit
+- compensation_credit
+- admin_adjustment
+
+Örnek:
+
+Kullanıcı 100 elmas satın aldı.
+
+Ledger:
+
+transactionId: TX001
+
+type: purchase_credit
+
+amount: +100
+
+provider: google_play
+
+status: completed
+
+İade veya geri alma:
+
+transactionId: TX002
+
+type: refund_debit
+
+amount: -100
+
+referenceTransactionId: TX001
+
+Her işlem geçmişteki kayıtlar korunarak eklenmelidir.
+
+## 11.2 Atomic Balance Update
+
+Bakiye güncelleme ve ledger kaydı tek bir transaction içerisinde gerçekleştirilmelidir.
+
+Aşağıdaki iki işlem birbirinden bağımsız kaydedilmemelidir:
+
+- Elmas bakiyesini artır.
+- Ledger kaydı oluştur.
+
+İkisi birlikte başarılı olmalı veya birlikte rollback edilmelidir.
+
+Kullanıcı aynı satın alma işlemi için iki kez bakiye kazanamamalıdır.
+
+---
+
+# 12. IDEMPOTENCY & DUPLICATE PAYMENT PROTECTION
+
+Her ödeme talebinin benzersiz bir idempotency key değeri bulunmalıdır.
+
+Bu anahtar:
+- Client request ID.
+- Payment attempt ID.
+- Provider transaction ID.
+- Purchase token.
+
+ile ilişkilendirilmelidir.
+
+## Kurallar
+
+- Aynı istek tekrar geldiğinde yeni ödeme oluşturulmamalı.
+- Aynı purchaseToken ikinci kez işlenmemeli.
+- Aynı merchant_oid ikinci sipariş oluşturmamalı.
+- Aynı ödül ikinci kez verilmemeli.
+- Aynı ledger transaction tekrar uygulanmamalı.
+- İşlem sonuçlanmadan tekrar ödeme açılması kontrollü olmalı.
+
+Idempotency key veritabanında benzersiz olacak şekilde korunmalıdır.
+
+Ödeme isteği tekrar geldiğinde daha önce oluşturulmuş işlemin sonucu döndürülmelidir.
+
+---
+
+# 13. RATE LIMITING
+
+Ödeme sistemine yönelik kötüye kullanım ve aşırı istekler kontrol altına alınmalıdır.
+
+Rate Limiting katmanı Dart backend üzerinde uygulanmalıdır.
+
+## 13.1 User Rate Limits
+
+Aşağıdaki işlemler sınırlandırılmalıdır:
+
+- Ödeme başlatma.
+- Ödeme durumu sorgulama.
+- Satın alma tekrarı.
+- Sipariş oluşturma.
+- İade talebi oluşturma.
+
+Başlangıç için yapılandırılabilir limit örnekleri:
+
+| İşlem | Örnek limit |
+|---|---|
+| Ödeme başlatma | Kullanıcı başına 5 istek / 10 dakika |
+| Durum sorgulama | Kullanıcı başına 30 istek / dakika |
+| Aynı sipariş için yeni deneme | Önceki işlem doğrulanmadan engellenir |
+| İade talebi | Kullanıcı ve sipariş başına kontrollü |
+
+Bunlar başlangıç değerleridir. Gerçek limitler kullanım verileri, sağlayıcı kotaları ve trafik testleriyle belirlenmelidir.
+
+## 13.2 Rate Limit Keys
+
+Limitler yalnızca IP adresine göre uygulanmamalıdır.
+
+Aşağıdaki bilgiler birlikte değerlendirilebilir:
+
+- userId
+- IP
+- productId
+- orderId
+- paymentProvider
+- endpoint
+- device/session risk bilgileri
+
+## 13.3 Provider Callback
+
+PayTR ve Google Play callback endpoint'leri normal kullanıcı rate limitinden ayrı tutulmalıdır.
+
+Geçerli provider callback'leri agresif biçimde reddedilmemelidir.
+
+Ayrı webhook koruması:
+- Payload doğrulaması.
+- İmza/hash doğrulaması.
+- Duplicate kontrolü.
+- Trafik anomali kontrolü.
+- Kontrollü concurrency.
+- Kalıcı inbox kaydı.
+
+kullanmalıdır.
+
+## 13.4 Distributed Rate Limiting
+
+Redis kullanılmalıdır.
+
+Birden fazla Dart backend instance bulunduğunda rate limit tüm instance'lar arasında ortak çalışmalıdır.
+
+Rate limit sayaçları yalnızca memory içerisinde tutulmamalıdır.
+
+---
+
+# 14. BULKHEAD PATTERN
+
+Payment sistemi birden fazla bağımsız sağlayıcı kullandığı için Bulkhead Isolation uygulanmalıdır.
+
+Amaç bir ödeme sağlayıcısındaki sorunların diğer ödeme işlemlerini ve uygulamanın bütününü etkilemesini engellemektir.
+
+## 14.1 Provider Isolation
+
+Ayrı işlem sınırları:
+
+- PayTR Adapter.
+- Google Play Billing Adapter.
+- Apple IAP Adapter.
+
+Her sağlayıcının:
+- Ayrı concurrency limiti.
+- Ayrı worker kapasitesi.
+- Ayrı timeout yapılandırması.
+- Ayrı hata yönetimi.
+- Ayrı circuit breaker state'i.
+
+olmalıdır.
+
+## 14.2 Resource Isolation
+
+Örneğin PayTR bağlantısı sorunluysa:
+
+- Google Play doğrulamaları çalışmaya devam etmeli.
+- Elmas ledger erişimi bloke olmamalı.
+- Oyuncak kataloğu çalışmaya devam etmeli.
+- Kullanıcı profili erişilebilir olmalı.
+
+PayTR'nin yavaşlaması bütün backend thread veya worker kapasitesini tüketmemelidir.
+
+## 14.3 Worker Isolation
+
+Ödeme worker'ları ile sipariş worker'ları birbirinden ayrılmalıdır.
+
+Örnek:
+
+Payment Verification Worker
+
+- Google Play doğrulaması.
+- PayTR callback işleme.
+- Ödeme durum kontrolü.
+
+Entitlement Worker
+
+- Elmas bakiyesi.
+- Premium erişimi.
+- Satın alma teslimatı.
+
+Order Fulfillment Worker
+
+- Stok rezervasyonu.
+- Sipariş hazırlama.
+- Kargo işlemleri.
+
+Reconciliation Worker
+
+- Ödeme karşılaştırması.
+- Pending işlem kontrolü.
+- Tutarsızlık düzeltmesi.
+
+Bir worker grubu tıkandığında diğerleri çalışabilmelidir.
+
+---
+
+# 15. CIRCUIT BREAKER
+
+Dış ödeme sağlayıcılarının sürekli hata verdiği durumlarda kullanılmalıdır.
+
+Circuit Breaker üç temel durumu desteklemelidir.
+
+### CLOSED
+
+Normal çalışma.
+
+İstekler sağlayıcıya gönderilir.
+
+### OPEN
+
+Hata oranı belirlenen sınırı aşmıştır.
+
+Yeni ödeme başlatma istekleri ilgili sağlayıcıya gönderilmez.
+
+Kullanıcıya:
+"Ödeme sağlayıcısına şu anda ulaşılamıyor. Daha sonra tekrar deneyebilirsin."
+
+mesajı gösterilir.
+
+### HALF OPEN
+
+Belirli süre sonunda kontrollü test istekleri gönderilir.
+
+Başarılı olursa CLOSED durumuna geçilir.
+
+Başarısız olursa yeniden OPEN olur.
+
+PayTR, Google Play ve Apple IAP için ayrı Circuit Breaker kullanılmalıdır.
+
+Circuit Breaker açıkken daha önce başlamış bir ödemenin durum kontrolü gereksiz yere iptal edilmemelidir.
+
+Ödeme durumu belirsiz olan kullanıcıya ikinci kez ödeme başlatmak yerine önce mevcut işlemin doğrulanması sağlanmalıdır.
+
+---
+
+# 16. RETRY STRATEGY
+
+Geçici hatalarda kontrollü retry yapılmalıdır.
+
+Exponential Backoff ve Jitter kullanılmalıdır.
+
+Örnek:
+
+1. deneme: Anlık retry
+
+2. deneme: 2 saniye
+
+3. deneme: 5 saniye
+
+4. deneme: 15 saniye
+
+5. deneme: 30 saniye
+
+Bu değerler örnektir; operasyonel yapılandırmadan yönetilmelidir.
+
+Kurallar:
+
+- Başarısız network isteği kontrollü tekrar denenebilir.
+- Idempotent olmayan işlemler korumasız tekrar edilmemelidir.
+- Her retry aynı idempotency key kullanmalıdır.
+- Kalıcı hatalar tekrar tekrar denenmemelidir.
+- Limit aşıldığında Dead Letter Queue kullanılmalıdır.
+- Sonuç belirsizse otomatik yeni ödeme başlatılmamalıdır.
+
+---
+
+# 17. COMPENSATING TRANSACTIONS — GERİYE DÖNÜŞ MEKANİZMASI
+
+Sistemde ödeme başarısızlığı veya sonraki aşamalarda oluşan hatalar için ters işlem akışı tanımlanmalıdır.
+
+Bu işlem klasik veritabanı rollback'inden farklıdır.
+
+Saga Compensation, daha önce tamamlanmış işlemlerin etkisini telafi eder.
+
+## 17.1 PayTR Compensation
+
+Örnek:
+
+- Ödeme başarıyla tahsil edildi.
+- Sipariş oluşturuldu.
+- Ancak ürün tedarik edilemiyor.
+
+Geri dönüş:
+
+1. Sipariş refund_pending durumuna alınır.
+2. İade işlemi backend üzerinden başlatılır.
+3. PayTR iade işlemi gerçekleştirilir.
+4. İade sonucu doğrulanır.
+5. Payment refunded durumuna geçer.
+6. Order refunded veya cancelled durumuna geçer.
+7. Kullanıcıya bilgi verilir.
+8. Bütün adımlar audit log'a kaydedilir.
+
+İade sağlayıcı tarafından tamamlanmadan ödeme refunded olarak gösterilmemelidir.
+
+## 17.2 Google Play Compensation
+
+Örnek:
+
+- Google Play ödemeyi başarıyla gerçekleştirdi.
+- Ancak satın alınan dijital ürün sistemde verilemedi.
+
+Geri dönüş:
+
+1. Satın alma token'ı korunur.
+2. Backend doğrulamayı tamamlar.
+3. Entitlement teslimat durumu kontrol edilir.
+4. Geçici backend hatası varsa teslimat retry edilir.
+5. Ürün kalıcı olarak teslim edilemiyorsa Google Play'in uygun refund/revoke işlemi değerlendirilir.
+6. Varsa entitlement geri alınır.
+7. Google Play purchase state yeniden doğrulanır.
+8. Backend kayıtları güncellenir.
+9. Kullanıcı bilgilendirilir.
+
+Dijital satın almalarda ödeme sağlayıcısına göre revoke, refund veya acknowledgment yönetimi uygulanmalıdır.
+
+Google Play'e acknowledgment/consume işlemi, entitlement güvenli biçimde verildikten sonra yapılmalıdır.
+
+## 17.3 Diamond Compensation
+
+Örnek:
+
+Kullanıcıya 500 elmas verilmiştir ancak ödeme daha sonra geri alınmıştır.
+
+Geri dönüş:
+
+1. İlgili purchase transaction bulunur.
+2. İade veya iptal doğrulanır.
+3. Kullanıcının elmas kullanım geçmişi kontrol edilir.
+4. Uygulanabilir policy kapsamında entitlement geri alınır.
+5. Ledger'a ters işlem eklenir.
+6. Yeni bakiye atomik olarak hesaplanır.
+7. Gerekli durumda hesap incelemeye alınır.
+
+Kullanıcı elmasları daha önce harcamışsa eksi bakiye veya hesap kısıtlaması gibi sonuçlar otomatik uygulanmamalıdır. Bunlar ürün ve kullanıcı sözleşmesinde tanımlanmış iş kurallarına göre yönetilmelidir.
+
+## 17.4 Compensation Rules
+
+- Tamamlanmış finansal kayıtlar silinmemelidir.
+- Ters işlemler yeni ledger entry olarak oluşturulmalıdır.
+- Her compensation orijinal transaction ID ile ilişkilendirilmelidir.
+- Compensation işlemleri idempotent olmalıdır.
+- Compensation başarısız olursa yeniden denenmelidir.
+- Manuel inceleme gerektiren işlemler özel statüye alınmalıdır.
+- Kullanıcıya kesinleşmemiş iade başarılı gösterilmemelidir.
+
+---
+
+# 18. PAYMENT RECONCILIATION & SCHEDULED JOBS
+
+Sistem yalnızca callback'lere güvenmemelidir.
+
+Düzenli çalışan bir reconciliation sistemi bulunmalıdır.
+
+Görevler:
+
+- Pending ödemeleri kontrol et.
+- Uzun süredir processing durumunda kalan işlemleri bul.
+- PayTR ödeme durumlarını karşılaştır.
+- Google Play purchase token durumlarını kontrol et.
+- RTDN olaylarını işle.
+- Elmas teslimatlarını kontrol et.
+- Sipariş ile ödeme ilişkisini kontrol et.
+- Refund işlemlerini doğrula.
+- Tutarsız işlemleri raporla.
+
+İşlemler zamanlanmış Worker veya Scheduler üzerinden çalışmalıdır.
+
+Sistem çöktükten sonra yeniden başladığında bekleyen Saga kayıtları devam ettirilebilmelidir.
+
+Uygulama yeniden başlatılması ödeme geçmişini sıfırlamamalıdır.
+
+---
+
+# 19. PAYMENT DATA MODEL
+
+## 19.1 Payment Transaction
+
+- paymentId
+- userId
+- orderId
+- provider
+- productId
+- paymentType
+- amount
+- currency
+- providerTransactionId
+- providerReference
+- idempotencyKey
+- status
+- createdAt
+- updatedAt
+- capturedAt
+- refundedAt
+- version
+
+## 19.2 Payment Attempt
+
+- attemptId
+- paymentId
+- provider
+- providerReference
+- attemptNumber
+- requestStatus
+- responseStatus
+- errorCode
+- startedAt
+- completedAt
+
+Bir ödeme için birden fazla kontrollü attempt bulunabilir.
+
+## 19.3 Saga Instance
+
+- sagaId
+- paymentId
+- sagaType
+- currentStep
+- sagaStatus
+- compensationStatus
+- retryCount
+- lastError
+- startedAt
+- completedAt
+
+## 19.4 Payment Ledger
+
+- ledgerId
+- userId
+- paymentId
+- transactionType
+- amount
+- currency
+- referenceLedgerId
+- status
+- createdAt
+
+## 19.5 Payment Event
+
+- eventId
+- eventType
+- aggregateId
+- payload
+- createdAt
+- processedAt
+- processingStatus
+
+## 19.6 Payment Reconciliation
+
+- reconciliationId
+- paymentId
+- provider
+- providerStatus
+- internalStatus
+- discrepancyType
+- resolutionStatus
+- createdAt
+- resolvedAt
+
+---
+
+# 20. DART BACKEND ARCHITECTURE
+
+Backend içerisinde bağımsız sorumluluklar bulunmalıdır.
+
+Payment Domain:
+
+- Payment Entity.
+- Payment State Machine.
+- Payment Rules.
+- Provider Contracts.
+- Payment Repository Interface.
+
+Application Layer:
+
+- CreatePayment.
+- VerifyPayment.
+- CompletePayment.
+- ProcessRefund.
+- ReconcilePayment.
+- RetryPayment.
+- StartPaymentSaga.
+- CompensatePayment.
+
+Infrastructure Layer:
+
+- PayTR Adapter.
+- Google Play Verification Adapter.
+- Apple IAP Verification Adapter.
+- Database Persistence.
+- Redis Rate Limiter.
+- Circuit Breaker.
+- Outbox/Inbox.
+- Background Workers.
+
+Backend bütün sağlayıcıları aynı interface üzerinden yönetebilir ancak sağlayıcıya özgü doğrulama ve işlem farklılıklarını adapter içerisinde korumalıdır.
+
+Provider-specific kodlar domain katmanına sızmamalıdır.
+
+---
+
+# 21. API ENDPOINT REQUIREMENTS
+
+Aşağıdaki endpoint grupları bulunmalıdır.
+
+## Payment
+
+- POST /payments
+- GET /payments/{paymentId}
+- GET /payments/{paymentId}/status
+- POST /payments/{paymentId}/retry
+- POST /payments/{paymentId}/cancel
+
+## Google Play
+
+- POST /payments/google-play/verify
+- POST /payments/google-play/notifications
+
+## PayTR
+
+- POST /payments/paytr/create
+- POST /payments/paytr/callback
+
+## Apple
+
+- POST /payments/apple/verify
+- POST /payments/apple/notifications
+
+## Refund
+
+- POST /payments/{paymentId}/refund
+- GET /payments/{paymentId}/refund-status
+
+## Reconciliation
+
+- GET /admin/payments/reconciliation
+- POST /admin/payments/{paymentId}/reconcile
+
+Admin endpoint'leri kullanıcı erişimine açık olmamalıdır.
+
+Yetkilendirme ve RBAC uygulanmalıdır.
+
+---
+
+# 22. SECURITY REQUIREMENTS
+
+- Payment endpoint'leri Firebase Auth kimliği üzerinden yetkilendirilmelidir.
+- Kullanıcı yalnızca kendi ödeme ve sipariş kayıtlarını görebilmelidir.
+- PayTR secret key bilgileri yalnızca backend ortamında bulunmalıdır.
+- Google Play API servis hesap bilgileri mobil uygulamaya gömülmemelidir.
+- Apple App Store Server API anahtarları mobil uygulamaya gömülmemelidir.
+- Webhook imzaları doğrulanmalıdır.
+- Callback hash doğrulaması yapılmalıdır.
+- Purchase token backend'de doğrulanmalıdır.
+- Kullanıcı bakiyesi client tarafından değiştirilememelidir.
+- Fiyat ve ürün bilgileri backend tarafından kontrol edilmelidir.
+- Ödeme isteği idempotent olmalıdır.
+- Rate limiting uygulanmalıdır.
+- Kritik ödeme işlemleri audit log'a yazılmalıdır.
+- Hassas ödeme verileri loglara basılmamalıdır.
+- Ödeme kayıtları silinmemelidir.
+- Yetkilendirme kontrolleri her endpoint'te yapılmalıdır.
+
+---
+
+# 23. OBSERVABILITY & MONITORING
+
+Payment sisteminde gelişmiş gözlemlenebilirlik altyapısı bulunmalıdır.
+
+Logger, Talker ve Sentry kullanılmalıdır.
+
+İzlenecek metrikler:
+
+- Payment success rate.
+- Payment failure rate.
+- Pending payment count.
+- Average verification latency.
+- Duplicate callback count.
+- Duplicate payment attempt count.
+- Compensation count.
+- Refund success rate.
+- Refund pending count.
+- Reconciliation mismatch count.
+- Saga failure count.
+- Provider timeout count.
+- Circuit breaker state.
+- Rate limit rejection count.
+- Outbox backlog.
+- Inbox processing delay.
+- Entitlement delivery failure count.
+
+Her işlem correlationId ve traceId taşımalıdır.
+
+Ödeme başlatma, sağlayıcı bildirimi, doğrulama, ledger ve sipariş süreçleri aynı correlationId ile izlenebilmelidir.
+
+OpenTelemetry altyapısı da eklenmesi önerilen gözlemlenebilirlik bileşenidir.
+
+---
+
+# 24. PERFORMANCE & RESILIENCE
+
+- Ödeme doğrulama istekleri ana API worker'larını bloke etmemelidir.
+- Provider bağlantıları timeout ile sınırlandırılmalıdır.
+- Her provider bağımsız bulkhead kullanmalıdır.
+- İşlem kuyrukları kontrollü büyümelidir.
+- Retry işlemleri sınırsız olmamalıdır.
+- Redis geçici olarak kullanılamadığında ödeme kayıtları kaybolmamalıdır.
+- Outbox kalıcı backend veritabanında bulunmalıdır.
+- Ödeme worker'ları yeniden başlatıldığında pending işlemler devam etmelidir.
+- Aynı Saga birden fazla worker tarafından çalıştırıldığında çift işlem oluşmamalıdır.
+- Veritabanında optimistic concurrency veya transaction kontrolü bulunmalıdır.
+- Finansal kayıtlar atomik olarak güncellenmelidir.
+- Ödeme sağlayıcısı erişilemez olduğunda uygulamanın diğer modülleri çalışmalıdır.
+
+---
+
+# 25. KULLANILACAK PAKETLER VE TEKNOLOJİLER
+
+| Paket / Teknoloji | Kullanım amacı |
+|---|---|
+| in_app_purchase | Google Play Billing ve Apple IAP |
+| dio | Backend ödeme istekleri |
+| retrofit | API servis katmanı |
+| flutter_inappwebview | PayTR ödeme ekranı, gerekli senaryolarda |
+| webview_flutter | Alternatif ödeme WebView entegrasyonu |
+| url_launcher | Harici ödeme yönlendirmesi |
+| flutter_secure_storage | Hassas oturum verileri |
+| flutter_riverpod | Ödeme sayfası state yönetimi |
+| cloud_firestore | Hesap ve satın alma referanslarının bulut senkronizasyonu |
+| firebase_auth | Kullanıcı kimlik doğrulaması |
+| drift | İstemci tarafında bekleyen işlem bilgileri ve cache |
+| redis | Distributed rate limiting ve cache |
+| logger | İşlem logları |
+| talker_flutter | Geliştirme ve hata takibi |
+| sentry_flutter | Production hata takibi |
+| FVM | Flutter sürüm yönetimi |
+
+Backend için gerekli mimari bileşenler:
+
+- Saga Orchestrator.
+- Transactional Outbox.
+- Inbox Processor.
+- Payment State Machine.
+- Payment Ledger.
+- Idempotency Middleware.
+- Distributed Rate Limiter.
+- Bulkhead Executor.
+- Circuit Breaker.
+- Retry Scheduler.
+- Dead Letter Queue.
+- Payment Reconciliation Worker.
+- Audit Log.
+- OpenTelemetry.
+
+**Önemli:** Redis tek başına kalıcı ödeme event kuyruğu olarak kabul edilmemelidir. Redis Streams kullanılacaksa persistence, consumer group, acknowledgement ve recovery mekanizmaları yapılandırılmalıdır. Outbox kayıtları ise yetkili backend veritabanında kalıcı tutulmalıdır.
+
+---
+
+# 26. TEST REQUIREMENTS
+
+## 26.1 Unit Tests
+
+- Payment State Machine.
+- Saga step transitions.
+- Compensation logic.
+- Idempotency.
+- Duplicate callback.
+- Rate limiting.
+- Circuit breaker.
+- Bulkhead.
+- Retry strategy.
+- Ledger balance calculation.
+- Reconciliation.
+- Refund process.
+
+## 26.2 Integration Tests
+
+- PayTR ödeme başlatma.
+- PayTR başarılı callback.
+- PayTR başarısız callback.
+- PayTR duplicate callback.
+- Google Play purchase verification.
+- Google Play pending purchase.
+- Google Play purchased state.
+- Google Play RTDN.
+- Apple purchase verification.
+- Elmas entitlement oluşturma.
+- Premium entitlement oluşturma.
+- Fiziksel sipariş oluşturma.
+- Refund process.
+- Saga compensation.
+
+## 26.3 Failure Injection Tests
+
+Bu proje için zorunlu test kategorisidir.
+
+Aşağıdaki senaryolar kasıtlı olarak oluşturulmalıdır:
+
+1. Sağlayıcı ödemeyi başarılı yapar, backend bağlantısı kesilir.
+2. Backend transaction sırasında çöker.
+3. Callback backend'e iki kez gelir.
+4. Callback geldiği anda Firestore erişimi kesilir.
+5. Google Play ödeme başarılı olur, elmas ledger kaydı başarısız olur.
+6. Elmas ledger başarılı olur, acknowledgement başarısız olur.
+7. PayTR başarılı olur, sipariş fulfillment başarısız olur.
+8. Backend başarılı cevap döndürürken istemcinin interneti kesilir.
+9. Kullanıcı ödeme ekranını kapatır ancak işlem sağlayıcıda devam eder.
+10. Aynı ödeme isteği birden fazla cihazdan gönderilir.
+11. Redis erişimi kesilir.
+12. Bir provider tamamen erişilemez hale gelir.
+13. Reconciliation worker çalışırken backend yeniden başlatılır.
+14. Refund callback veya notification tekrarlanır.
+15. Webhook işlenirken veritabanı commit işlemi başarısız olur.
+
+Her testte son durum aşağıdaki üç kaynak arasında karşılaştırılmalıdır:
+
+- Payment Provider.
+- Backend Payment/Ledger.
+- User Entitlement / Order.
+
+## 26.4 Load & Resilience Tests
+
+- Ani ödeme trafiği.
+- Çok sayıda eşzamanlı purchase request.
+- Webhook tekrarları.
+- Reconciliation yükü.
+- Provider latency artışı.
+- Redis erişim kaybı.
+- Worker kapasitesinin dolması.
+
+Rate limiting, bulkhead ve circuit breaker davranışları doğrulanmalıdır.
+
+---
+
+# 27. ACCEPTANCE CRITERIA
+
+## Payment UI
+
+- [ ] Fiziksel ve dijital ürünler ayrılıyor.
+- [ ] Doğru ödeme sağlayıcısı belirleniyor.
+- [ ] Toplam tutar backend tarafından doğrulanıyor.
+- [ ] Ödeme loading ve pending durumları bulunuyor.
+- [ ] Başarı yalnızca backend doğrulaması sonrasında gösteriliyor.
+- [ ] Ödeme sayfası kapanınca işlem durumu kontrol ediliyor.
+
+## Payment Architecture
+
+- [ ] PayTR entegrasyonu tamamlandı.
+- [ ] Google Play Billing entegrasyonu tamamlandı.
+- [ ] Apple IAP entegrasyonu tamamlandı.
+- [ ] Payment State Machine tamamlandı.
+- [ ] Saga Orchestrator tamamlandı.
+- [ ] Compensation mekanizması tamamlandı.
+- [ ] Transactional Outbox tamamlandı.
+- [ ] Inbox ve duplicate event kontrolü tamamlandı.
+- [ ] Idempotency tamamlandı.
+- [ ] Payment Ledger tamamlandı.
+- [ ] Payment Reconciliation tamamlandı.
+
+## Resilience
+
+- [ ] Rate Limiting çalışıyor.
+- [ ] Bulkhead Isolation çalışıyor.
+- [ ] Circuit Breaker çalışıyor.
+- [ ] Retry ve Exponential Backoff çalışıyor.
+- [ ] Dead Letter Queue bulunuyor.
+- [ ] Worker recovery çalışıyor.
+- [ ] Provider failure testleri başarılı.
+- [ ] Database failure testleri başarılı.
+- [ ] Duplicate callback testleri başarılı.
+- [ ] Saga compensation testleri başarılı.
+
+## Data Integrity
+
+- [ ] Ödeme başarısı backend üzerinden doğrulanıyor.
+- [ ] Elmas bakiyesi ledger üzerinden yönetiliyor.
+- [ ] Sipariş durumu ödeme durumundan ayrılmış.
+- [ ] Aynı ödeme iki kez işlenemiyor.
+- [ ] Ödenmemiş ürün teslimatı gerçekleştirilemiyor.
+- [ ] İade işlemleri denetlenebiliyor.
+- [ ] Bütün kritik ödeme hareketleri audit log'a yazılıyor.
+
+---
+
+# 28. FINAL PAYMENT SYSTEM RULES
+
+**RULE 01 — PROVIDER VALIDATION**
+
+Ödeme sağlayıcısının doğrulaması olmadan hiçbir ödeme başarılı kabul edilmemelidir.
+
+**RULE 02 — IDEMPOTENCY**
+
+Aynı ödeme isteği, callback veya purchase token birden fazla kez işlense bile ikinci kez ürün, elmas veya sipariş oluşturmamalıdır.
+
+**RULE 03 — SAGA**
+
+Birden fazla sistemde gerçekleştirilen ödeme ve teslimat işlemleri Saga Orchestrator tarafından yönetilmelidir.
+
+**RULE 04 — COMPENSATION**
+
+Başarısızlık halinde tamamlanmış işlemlerin etkileri telafi edici işlemlerle geri alınmalıdır. Finansal kayıtlar silinmemelidir.
+
+**RULE 05 — RATE LIMITING**
+
+Ödeme başlatma ve sorgulama işlemleri kullanıcı, işlem ve sağlayıcı seviyesinde sınırlandırılmalıdır.
+
+**RULE 06 — BULKHEAD**
+
+PayTR, Google Play ve Apple IAP işlemleri birbirlerinden izole edilmelidir. Bir sağlayıcıdaki kesinti diğer sağlayıcıların çalışmasını engellememelidir.
+
+**RULE 07 — CIRCUIT BREAKER**
+
+Sürekli hata veren sağlayıcıya yeni istek gönderimi kontrollü şekilde durdurulmalıdır.
+
+**RULE 08 — RECONCILIATION**
+
+Backend ve sağlayıcı kayıtları düzenli olarak karşılaştırılmalıdır. Belirsiz ödemeler otomatik olarak başarılı veya başarısız kabul edilmemelidir.
+
+**RULE 09 — LEDGER**
+
+Elmas ve finansal hareketler silinemez işlem geçmişi üzerinden takip edilmelidir.
+
+**RULE 10 — UI TRUST**
+
+Flutter uygulaması hiçbir zaman ödeme sisteminin yetkili veri kaynağı olmamalıdır. Kullanıcıya gösterilen nihai ödeme durumu backend'den alınmalıdır.
+
+**SONUÇ:** Payment Management System, yalnızca ödeme sağlayıcılarını birbirine bağlayan bir katman değil; ödeme doğrulama, finansal kayıt, ürün teslimatı, telafi işlemleri ve sistemler arası veri tutarlılığını yöneten kritik bir backend modülü olarak geliştirilmelidir.

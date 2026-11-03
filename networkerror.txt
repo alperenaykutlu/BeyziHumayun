@@ -1,0 +1,965 @@
+# NETWORK ERROR COMPONENT — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Network Error Component, uygulama genelinde oluşabilecek ağ ve bağlantı problemlerini merkezi olarak yönetmelidir.
+
+Sistem aşağıdaki sorumluluklara sahip olmalıdır:
+
+- İnternet bağlantısını takip etmek.
+- Backend erişilebilirliğini kontrol etmek.
+- Bağlantı kopmalarını algılamak.
+- API timeout durumlarını yönetmek.
+- DNS ve bağlantı hatalarını sınıflandırmak.
+- HTTP hata kodlarını anlamlandırmak.
+- Kullanıcıya uygun hata mesajları göstermek.
+- Tekrar deneme mekanizması sağlamak.
+- Çevrimdışı kullanım desteği sunmak.
+- Bekleyen işlemleri korumak.
+- Bağlantı geri geldiğinde veri senkronizasyonunu başlatmak.
+- Birbiriyle çakışan retry işlemlerini engellemek.
+- Kritik ödeme işlemlerinde veri kaybını önlemek.
+
+Network Error sistemi uygulamanın bütün modülleri tarafından kullanılabilmelidir.
+
+Özellikle Egg, Puzzle, Toy, Payment, Authentication ve Settings modülleri merkezi Network Management sistemine bağlı olmalıdır.
+
+---
+
+# 2. NETWORK STATUS MANAGEMENT
+
+## 2.1 Bağlantı Durumları
+
+Network sistemi aşağıdaki bağlantı durumlarını desteklemelidir.
+
+### Online
+
+Cihaz ağ bağlantısına sahiptir ve backend erişilebilir durumdadır.
+
+- API istekleri gerçekleştirilebilir.
+- Veriler senkronize edilebilir.
+- Sipariş ve ödeme işlemleri başlatılabilir.
+- Güncel katalog ve kullanıcı verileri alınabilir.
+
+### Offline
+
+Cihazın kullanılabilir ağ bağlantısı yoktur.
+
+- Yerel veriler kullanılmalıdır.
+- Oyun sistemi çalışmaya devam etmelidir.
+- Drift veritabanı üzerinden soru havuzu okunmalıdır.
+- Bekleyen senkronizasyon işlemleri korunmalıdır.
+- Yeni ödeme işlemleri başlatılmamalıdır.
+- Kullanıcıya çevrimdışı durumu bildirilmelidir.
+
+### Server Unavailable
+
+Cihaz internete bağlıdır ancak backend'e erişilemiyordur.
+
+Örnekler:
+- Backend sunucusu kapalı.
+- Reverse proxy erişilemiyor.
+- API gateway yanıt vermiyor.
+- Sunucu geçici olarak kullanılamıyor.
+
+Bu durum internet bağlantısının kesilmesiyle aynı kabul edilmemelidir.
+
+### Unstable Connection
+
+İnternet bağlantısı vardır ancak istekler düzenli şekilde tamamlanamıyordur.
+
+Örnekler:
+- Sık bağlantı kopması.
+- Yüksek gecikme.
+- Paket kaybı.
+- Sık timeout.
+- Kararsız mobil ağ.
+
+### Limited Connectivity
+
+Cihaz Wi-Fi veya mobil ağa bağlıdır ancak internete gerçek erişim bulunmamaktadır.
+
+Örnek:
+- Captive portal.
+- İnternet sağlayıcısı kaynaklı sorun.
+- DNS erişim problemi.
+- Ağ bağlantısı olmasına rağmen dış erişimin bulunmaması.
+
+## 2.2 Network State Enum
+
+Aşağıdaki state'ler desteklenmelidir:
+
+- initial
+- checking
+- online
+- offline
+- serverUnavailable
+- unstable
+- limitedConnectivity
+- reconnecting
+
+Network state ile API request state birbirinden bağımsız yönetilmelidir.
+
+Bir API isteğinin başarısız olması bütün cihazın offline olduğu anlamına gelmemelidir.
+
+## 2.3 Connectivity Monitoring
+
+`connectivity_plus` kullanılmalıdır.
+
+Paket üzerinden:
+- Wi-Fi.
+- Mobile Data.
+- Ethernet.
+- None.
+- Desteklenen diğer ağ bağlantı türleri.
+
+takip edilebilmelidir.
+
+Ancak connectivity_plus üzerinden bir bağlantı türünün bulunması internetin gerçekten çalıştığını garanti etmez.
+
+Gerçek bağlantı kontrolü için backend health endpoint veya güvenilir erişilebilirlik kontrolü yapılmalıdır.
+
+Sürekli health request gönderilmemelidir.
+
+Bağlantı değişiklikleri, uygulamanın foreground durumuna geçmesi ve başarısız istekler gerekli kontrolleri tetiklemelidir.
+
+---
+
+# 3. NETWORK ERROR TYPES
+
+Network hataları tek bir genel hata olarak değerlendirilmemelidir.
+
+Her hata kendi kategorisine göre sınıflandırılmalıdır.
+
+## 3.1 No Internet Connection
+
+Kullanıcının internet bağlantısı bulunmadığında oluşur.
+
+Mesaj:
+
+"İnternet bağlantın bulunmuyor. İnternete bağlandığında kaldığın yerden devam edebilirsin."
+
+Aksiyonlar:
+- Yeniden Dene.
+- Çevrimdışı Devam Et.
+
+## 3.2 Connection Timeout
+
+İstek belirlenen süre içerisinde tamamlanamamıştır.
+
+Mesaj:
+
+"Bağlantı biraz yavaş görünüyor. Tekrar deneyebilirsin."
+
+Aksiyonlar:
+- Tekrar Dene.
+- Vazgeç.
+
+## 3.3 Server Unavailable
+
+Backend servisine erişilemiyordur.
+
+Mesaj:
+
+"Sunucularımıza şu anda ulaşılamıyor. Verilerin korundu. Biraz sonra tekrar deneyebilirsin."
+
+Aksiyonlar:
+- Tekrar Dene.
+- Çevrimdışı Devam Et.
+
+## 3.4 DNS Error
+
+Alan adı çözümlenememiştir.
+
+Mesaj:
+
+"Bağlantı kurulamadı. İnternet bağlantını kontrol edip tekrar deneyebilirsin."
+
+DNS hatası doğrudan uygulama hatası olarak gösterilmemelidir.
+
+## 3.5 Connection Reset
+
+İstek sırasında bağlantı karşı taraf veya ağ tarafından kesilmiştir.
+
+Mesaj:
+
+"Bağlantı kesildi. İşlemin tamamlanıp tamamlanmadığını kontrol ediyoruz."
+
+Özellikle ödeme işlemlerinde otomatik olarak tekrar ödeme oluşturulmamalıdır.
+
+## 3.6 HTTP 429 — Too Many Requests
+
+Sunucu istek sınırına ulaşıldığında döndürülür.
+
+Mesaj:
+
+"Çok sık işlem yapıyorsun. Lütfen biraz bekleyip tekrar dene."
+
+Sistem:
+- Retry-After header değerini kontrol etmeli.
+- Belirlenen süre boyunca ilgili isteği engellemeli.
+- Kullanıcıya gereksiz tekrar deneme seçeneği sunmamalıdır.
+
+## 3.7 HTTP 500 — Internal Server Error
+
+Backend beklenmeyen bir hata oluşturmuştur.
+
+Mesaj:
+
+"Bir sorun oluştu. İşlemin kaydedilip kaydedilmediğini kontrol ediyoruz."
+
+## 3.8 HTTP 502 — Bad Gateway
+
+Gateway veya proxy sunucusu arka uçtan geçerli yanıt alamamıştır.
+
+Mesaj:
+
+"Sunucu bağlantısında geçici bir sorun var."
+
+## 3.9 HTTP 503 — Service Unavailable
+
+Servis geçici olarak kullanılamamaktadır.
+
+Mesaj:
+
+"Servis şu anda kullanılamıyor. Lütfen daha sonra tekrar dene."
+
+## 3.10 HTTP 504 — Gateway Timeout
+
+Gateway, backend'den zamanında yanıt alamamıştır.
+
+Mesaj:
+
+"İşlem beklenenden uzun sürdü. Sonucu kontrol ediyoruz."
+
+Ödeme ve sipariş işlemlerinde istek timeout olduğunda işlemin başarısız olduğu varsayılmamalıdır.
+
+---
+
+# 4. HTTP ERROR CLASSIFICATION
+
+HTTP cevapları merkezi Error Mapper üzerinden anlamlandırılmalıdır.
+
+| HTTP Status | Açıklama | Davranış |
+|---|---|---|
+| 400 | Bad Request | İstek kontrol edilmeli |
+| 401 | Unauthorized | Oturum kontrol edilmeli |
+| 403 | Forbidden | Yetki hatası gösterilmeli |
+| 404 | Not Found | İstenen kaynak bulunamadı |
+| 408 | Request Timeout | Kontrollü retry |
+| 409 | Conflict | İşlem çakışması çözülmeli |
+| 422 | Validation Error | Alan veya iş kuralı hatası |
+| 429 | Too Many Requests | Retry-After uygulanmalı |
+| 500 | Internal Server Error | Sunucu hatası |
+| 502 | Bad Gateway | Geçici gateway hatası |
+| 503 | Service Unavailable | Servis geçici olarak kapalı |
+| 504 | Gateway Timeout | Timeout kontrolü |
+
+Önemli:
+
+401 ve 403 internet bağlantı hatası olarak değerlendirilmemelidir.
+
+401 durumunda:
+- Access token kontrol edilmeli.
+- Refresh token mekanizması çalıştırılmalı.
+- Gerekirse yeniden giriş istenmelidir.
+
+403 durumunda:
+- Kullanıcı yetkisi kontrol edilmelidir.
+- Kullanıcının erişemediği kaynak için tekrar tekrar istek gönderilmemelidir.
+
+404 ve 422 gibi hatalar otomatik retry ile çözülmeye çalışılmamalıdır.
+
+---
+
+# 5. NETWORK ERROR UI COMPONENTS
+
+Sistem farklı ekran durumlarına uygun farklı görsel component'ler içermelidir.
+
+## 5.1 Offline Banner
+
+Uygulamanın üst veya alt bölümünde gösterilen küçük bağlantı uyarısıdır.
+
+Kullanıcı çevrimdışıyken uygulamayı kullanmaya devam edebilir.
+
+Tasarım:
+- Küçük yatay bildirim alanı.
+- Wi-Fi veya bağlantı ikonu.
+- "Çevrimdışısın" metni.
+- İsteğe bağlı yeniden bağlanma durumu.
+
+Özellikler:
+- Sayfanın tamamını kapatmamalı.
+- İçerik alanını gereksiz yere daraltmamalı.
+- Bağlantı geri geldiğinde otomatik kapanmalı.
+- Ekran geçişlerinde tekrar tekrar oluşturulmamalı.
+
+Bağlantı geri geldiğinde:
+
+"İnternet bağlantın yeniden kuruldu."
+
+mesajı gösterilebilir.
+
+## 5.2 Full Screen Network Error
+
+Sayfanın kullanılabilmesi için internet zorunlu olduğunda gösterilir.
+
+Örnekler:
+- İlk kullanıcı kaydı.
+- Ödeme işlemi başlatma.
+- Güncel stok kontrolü.
+- Yetkili hesap işlemleri.
+
+Görsel yapı:
+
+- Merkezi network illüstrasyonu.
+- Başlık.
+- Açıklama.
+- Yeniden Dene butonu.
+- Uygunsa Geri Dön butonu.
+
+Kullanıcıya uygulamanın tamamının bozulduğu hissi verilmemelidir.
+
+## 5.3 Inline Network Error
+
+Belirli bir widget veya liste içerisindeki veri yüklenemediğinde gösterilir.
+
+Örnek:
+- Oyuncak kataloğu yüklenemedi.
+- Sipariş geçmişi getirilemedi.
+- Profil bilgileri güncellenemedi.
+
+Özellikler:
+- Yalnızca ilgili component içerisinde gösterilmeli.
+- Ekranın diğer bölümleri çalışmaya devam etmeli.
+- Tekrar deneme butonu bulunmalı.
+
+## 5.4 Network Snackbar
+
+Kısa süreli bağlantı bildirimleri için kullanılmalıdır.
+
+Örnekler:
+- İnternet bağlantısı kesildi.
+- Bağlantı yeniden sağlandı.
+- Senkronizasyon başladı.
+- Senkronizasyon tamamlandı.
+
+Daha önce oluşturulan merkezi Warning & Alert Component ile entegre olmalıdır.
+
+Ayrı bir snackbar tasarım sistemi oluşturulmamalıdır.
+
+## 5.5 Network Maintenance Screen
+
+Backend bakım modundayken kullanılmalıdır.
+
+Gösterilecek bilgiler:
+- Bakım başlığı.
+- Açıklama.
+- Varsa tahmini bakım bitiş zamanı.
+- Yeniden kontrol et butonu.
+- Çevrimdışı kullanılabilecek özelliklerin bilgisi.
+
+Tahmini bitiş zamanı backend tarafından sağlanmalıdır.
+
+---
+
+# 6. REQUEST MANAGEMENT — DIO
+
+Bütün backend istekleri Dio üzerinden merkezi olarak yürütülmelidir.
+
+Her repository kendi Dio bağlantısını bağımsız biçimde oluşturmamalıdır.
+
+Merkezi API Client kullanılmalıdır.
+
+## 6.1 Dio Configuration
+
+Aşağıdaki yapılandırmalar merkezi olarak yönetilmelidir:
+
+- Base URL.
+- Connect Timeout.
+- Receive Timeout.
+- Send Timeout.
+- Request Headers.
+- Authentication Headers.
+- Interceptors.
+- Error Mapping.
+- Retry Configuration.
+- Request Cancellation.
+- Logging.
+
+Timeout değerleri endpoint türüne göre yapılandırılabilmelidir.
+
+Uzun süren işlemler ve standart API istekleri aynı timeout değerine zorlanmamalıdır.
+
+## 6.2 Interceptors
+
+Merkezi Dio Interceptor sistemi bulunmalıdır.
+
+Sorumlulukları:
+
+- Request ID oluşturma.
+- Correlation ID gönderme.
+- Authorization header ekleme.
+- Request timeout kontrolü.
+- HTTP hata sınıflandırması.
+- Token yenileme yönetimi.
+- Güvenli logging.
+- Retry uygunluğu kontrolü.
+
+Request ve Response body içerisinde şifre, token, ödeme bilgisi ve hassas kişisel veri loglanmamalıdır.
+
+## 6.3 Error Mapper
+
+DioException türleri merkezi hata modeline dönüştürülmelidir.
+
+Desteklenecek hata türleri:
+
+- connectionTimeout
+- sendTimeout
+- receiveTimeout
+- connectionError
+- badCertificate
+- badResponse
+- cancel
+- unknown
+
+Her hata türü UI katmanına anlaşılabilir bir NetworkError modeli olarak aktarılmalıdır.
+
+---
+
+# 7. RETRY MANAGEMENT
+
+Geçici ağ hatalarında tekrar deneme mekanizması bulunmalıdır.
+
+Ancak bütün API istekleri otomatik olarak tekrar edilmemelidir.
+
+## 7.1 Retry Strategy
+
+Exponential Backoff ve Jitter kullanılmalıdır.
+
+Örnek başlangıç değerleri:
+
+| Deneme | Bekleme |
+|---|---:|
+| 1 | 1 saniye |
+| 2 | 2 saniye |
+| 3 | 4 saniye |
+| 4 | 8 saniye |
+| 5 | 16 saniye |
+
+Bekleme süresine kontrollü rastgelelik eklenmelidir.
+
+Retry sayısı sınırlandırılmalıdır.
+
+## 7.2 Retry Rules
+
+GET istekleri:
+- Uygun geçici hatalarda tekrar denenebilir.
+
+PUT/DELETE:
+- İşlem idempotent ise kontrollü retry uygulanabilir.
+
+POST:
+- Idempotency desteği olmadan otomatik tekrar edilmemelidir.
+
+Payment:
+- Yeni ödeme isteği otomatik tekrar başlatılmamalıdır.
+- Önce mevcut paymentId üzerinden işlem durumu sorgulanmalıdır.
+
+Retry işlemleri kullanıcı etkileşimini gereksiz yere bloklamamalıdır.
+
+## 7.3 Retry Cancellation
+
+Aşağıdaki durumlarda retry iptal edilebilmelidir:
+
+- Kullanıcı ilgili ekrandan ayrılmışsa.
+- İstek artık gerekli değilse.
+- Kullanıcı işlemi iptal etmişse.
+- Yeni bir istek eski isteğin yerini almışsa.
+- Auth oturumu geçersiz hale gelmişse.
+
+---
+
+# 8. OFFLINE FIRST SYSTEM
+
+Oyunun temel mekanikleri internet bağlantısına bağımlı olmamalıdır.
+
+Drift yerel veritabanı ana çevrimdışı veri kaynağı olarak kullanılmalıdır.
+
+## 8.1 Offline Features
+
+İnternet yokken çalışması gereken özellikler:
+
+- Soru havuzuna erişim.
+- Yumurta ekranı.
+- Yumurta dokunma animasyonları.
+- Önceden indirilmiş oyun içerikleri.
+- Oyuncu ayarları.
+- Ses tercihleri.
+- Son senkronize edilmiş oyuncak kataloğunu görüntüleme.
+- Yerel oyun ilerlemesini kaydetme.
+
+Ödeme, güncel stok doğrulaması ve sunucu onayı gereken işlemler çevrimdışı tamamlandı kabul edilmemelidir.
+
+## 8.2 Offline Data Persistence
+
+İnternet yokken yapılan desteklenen işlemler Drift üzerinde saklanmalıdır.
+
+Saklanacak bilgiler:
+
+- User ID.
+- Local Event ID.
+- Operation Type.
+- Operation Payload.
+- Created At.
+- Sync Status.
+- Retry Count.
+- Last Error.
+- Idempotency Key.
+
+Bu kayıtlar senkronizasyon tamamlanana kadar korunmalıdır.
+
+## 8.3 Pending Operations
+
+Bekleyen işlemler ayrı bir kuyruk üzerinden yönetilmelidir.
+
+Örnek:
+
+- Yumurta ilerlemesi.
+- Tamamlanmış oyun event'i.
+- Yerel tercih değişikliği.
+- Kullanıcı ayar güncellemesi.
+
+Her işlem benzersiz bir ID taşımalıdır.
+
+Aynı işlem internet geri geldiğinde ikinci kez uygulanmamalıdır.
+
+Ödeme ve finansal işlemler bu genel offline queue üzerinden doğrudan tekrar başlatılmamalıdır. Payment Management System'in kendi kalıcı işlem ve doğrulama mekanizması kullanılmalıdır.
+
+---
+
+# 9. AUTO RECONNECT SYSTEM
+
+Bağlantı geri geldiğinde otomatik toparlanma mekanizması çalışmalıdır.
+
+Akış:
+
+1. Ağ değişikliği algılanır.
+2. Network state reconnecting olur.
+3. Backend erişilebilirliği kontrol edilir.
+4. Health check başarılıysa online durumuna geçilir.
+5. Kullanıcı bilgilendirilir.
+6. Bekleyen senkronizasyon işlemleri değerlendirilir.
+7. Uygun işlemler kuyruktan işlenir.
+8. Yerel ve bulut verileri senkronize edilir.
+9. Son senkronizasyon zamanı güncellenir.
+
+Ağın birkaç saniyelik kesilmelerinde sürekli online/offline bildirimi gösterilmemelidir.
+
+Bu nedenle:
+- Debounce.
+- Minimum offline duration.
+- Stabil bağlantı kontrolü.
+- Duplicate state transition engelleme.
+
+uygulanmalıdır.
+
+Reconnect işlemi sırasında aynı senkronizasyonun birden fazla kez başlatılması engellenmelidir.
+
+---
+
+# 10. NETWORK HEALTH CHECK
+
+Backend üzerinde health check endpoint bulunmalıdır.
+
+Örnek:
+
+GET /health
+
+GET /health/ready
+
+GET /health/live
+
+Sorumluluklar:
+
+- Liveness: Backend prosesinin çalışıp çalışmadığını belirtir.
+- Readiness: Backend'in istek kabul etmeye hazır olup olmadığını belirtir.
+- Health: İhtiyaca göre gerekli bağımlılıkların durumunu özetler.
+
+Health endpoint üzerinden hassas sistem bilgileri dışarıya açılmamalıdır.
+
+Uygulama gereksiz sıklıkta health check yapmamalıdır.
+
+Backend sağlıklı değilse kullanıcıya serverUnavailable durumu gösterilebilmelidir.
+
+---
+
+# 11. REQUEST ISOLATION & CIRCUIT BREAKER
+
+Network sistemi, önceki Payment Management dokümanındaki dayanıklılık mekanizmalarıyla uyumlu olmalıdır.
+
+## 11.1 Request Isolation
+
+Her modülün ağ istekleri ayrı kontrol edilebilmelidir.
+
+Örnek:
+
+- Authentication Requests.
+- Game Requests.
+- Toy Catalog Requests.
+- Payment Requests.
+- User Profile Requests.
+- Synchronization Requests.
+
+Oyuncak kataloğundaki bir API sorunu bütün oyun mekaniklerini durdurmamalıdır.
+
+## 11.2 Circuit Breaker Integration
+
+Dart backend ve dış servisler için Circuit Breaker kullanılmalıdır.
+
+Durumlar:
+
+- Closed.
+- Open.
+- Half Open.
+
+Sürekli hata veren bir servise kontrolsüz istek gönderilmemelidir.
+
+Circuit breaker durumu ilgili servis veya provider için bağımsız yönetilmelidir.
+
+Mobil tarafta da geçici olarak erişilemeyen endpoint'lere aşırı istek gönderilmesini önleyecek kontrollü koruma bulunabilir.
+
+---
+
+# 12. PAYMENT NETWORK SPECIAL HANDLING
+
+Payment Management System ile özel entegrasyon bulunmalıdır.
+
+Ödeme sırasında ağ kesildiğinde:
+
+1. Payment ID korunur.
+2. Kullanıcıya "İşlemin kontrol ediliyor" mesajı gösterilir.
+3. Ödeme sağlayıcısına ait gerçek durum backend tarafından sorgulanır.
+4. Ödeme başarılıysa mevcut işlem tamamlanır.
+5. Ödeme başarısızsa kullanıcıya yeni deneme seçeneği sunulur.
+6. Durum belirsizse işlem pending olarak kalır.
+7. Reconciliation mekanizması gerekli kontrolleri yürütür.
+
+Kesinlikle:
+- Kullanıcıdan hemen tekrar ödeme istenmemeli.
+- Yeni payment attempt kontrolsüz oluşturulmamalı.
+- Callback gelmedi diye ödeme başarısız kabul edilmemeli.
+- Flutter uygulamasının WebView kapanışına bakarak ödeme sonucu belirlenmemeli.
+
+Payment Status ekranı Network Error Component ile entegre çalışmalıdır.
+
+---
+
+# 13. AUTHENTICATION NETWORK HANDLING
+
+401 hataları için Authentication sistemiyle koordinasyon sağlanmalıdır.
+
+Akış:
+
+1. API 401 yanıtı döndürür.
+2. Geçerli refresh token kontrol edilir.
+3. Token yenileme işlemi başlatılır.
+4. Aynı anda gelen 401 istekleri tek refresh işlemiyle yönetilir.
+5. Token başarıyla yenilenirse güvenli istekler tekrar gönderilir.
+6. Yenileme başarısız olursa oturum sonlandırma ve yeniden giriş akışı başlatılır.
+
+Token yenileme isteğinin kendisi sonsuz retry döngüsüne girmemelidir.
+
+403 durumunda token yenileme otomatik çözüm olarak kullanılmamalıdır.
+
+---
+
+# 14. RIVERPOD STATE MANAGEMENT
+
+Flutter Riverpod kullanılmalıdır.
+
+Global Network Controller oluşturulmalıdır.
+
+Yönetilecek state'ler:
+
+- networkStatus
+- connectionType
+- backendReachable
+- isCheckingConnection
+- isReconnecting
+- lastConnectionChange
+- activeRequests
+- pendingOperations
+- lastNetworkError
+- syncStatus
+
+Network state bütün modüller tarafından okunabilir olmalıdır.
+
+Ancak her API isteğinin loading/error state'i ilgili feature içerisinde bağımsız yönetilmelidir.
+
+Global network offline state'i ile belirli bir isteğin hata state'i birbirine karıştırılmamalıdır.
+
+---
+
+# 15. ERROR MESSAGE MAPPING
+
+Kullanıcılara teknik hata mesajları doğrudan gösterilmemelidir.
+
+Örnek eşleştirme:
+
+| Teknik hata | Kullanıcı mesajı |
+|---|---|
+| SocketException | İnternet bağlantın kontrol edilmeli. |
+| ConnectionTimeout | Bağlantı zaman aşımına uğradı. |
+| ReceiveTimeout | Sunucudan yanıt alınamadı. |
+| ConnectionReset | Bağlantı kesildi. |
+| 401 | Tekrar giriş yapman gerekiyor. |
+| 403 | Bu işlemi gerçekleştirme iznin bulunmuyor. |
+| 404 | Aradığın içerik bulunamadı. |
+| 409 | İşlem sırasında bir çakışma oluştu. |
+| 422 | Girilen bilgiler kontrol edilmeli. |
+| 429 | Çok sık istek gönderildi. |
+| 500 | Sunucu tarafında bir sorun oluştu. |
+| 502 | Sunucu bağlantısı geçici olarak kesildi. |
+| 503 | Servis şu anda kullanılamıyor. |
+| 504 | Sunucudan zamanında yanıt alınamadı. |
+
+Bütün mesajlar merkezi localization sistemi üzerinden yönetilmelidir.
+
+Mesajların yaş grubuna uygun ve anlaşılır olması sağlanmalıdır.
+
+---
+
+# 16. CLEAN ARCHITECTURE INTEGRATION
+
+Network Error Component Presentation katmanında çalışmalıdır.
+
+Domain katmanı Flutter veya Dio exception tiplerine bağımlı olmamalıdır.
+
+Önerilen sorumluluk ayrımı:
+
+### Presentation
+
+- Network Error Widget.
+- Offline Banner.
+- Full Screen Error.
+- Network Controller.
+- Retry Button.
+
+### Domain
+
+- Network Status Entity.
+- Network Error Model.
+- Connectivity Repository Interface.
+- Retry Policy.
+- Sync Operation Rules.
+
+### Data
+
+- Connectivity Plus Data Source.
+- Dio Client.
+- Network Health Check.
+- API Error Mapper.
+- Local Pending Operation Storage.
+- Retry Executor.
+
+Hata akışı:
+
+Dio Exception → Data Error Mapper → Domain Failure → Presentation Controller → Network Error Component.
+
+UI katmanında doğrudan DioException işlenmemelidir.
+
+---
+
+# 17. RESPONSIVE & ACCESSIBILITY
+
+- Android ve iOS desteklenmeli.
+- Telefon ve tablet uyumu bulunmalı.
+- Offline banner farklı ekran boyutlarında taşmamalı.
+- Full Screen Error ortalanmalı.
+- Butonlar yeterince büyük olmalı.
+- Ekran okuyucu desteği bulunmalı.
+- Yalnızca renk ile hata belirtilmemeli.
+- Reduced Motion desteklenmeli.
+- Çocukların kolaylıkla anlayabileceği mesajlar kullanılmalı.
+
+---
+
+# 18. PERFORMANCE REQUIREMENTS
+
+- Network listener tek merkezden yönetilmelidir.
+- Her sayfa bağımsız bağlantı listener oluşturmamalıdır.
+- Gereksiz health check istekleri önlenmelidir.
+- Retry sayısı sınırlandırılmalıdır.
+- Aynı isteğin duplicate gönderimi engellenmelidir.
+- Büyük veri senkronizasyonları kontrollü yapılmalıdır.
+- Network state değiştiğinde bütün uygulama gereksiz rebuild olmamalıdır.
+- Bekleyen işlem kuyruğu kontrollü işlenmelidir.
+- Kullanılmayan Stream Subscription'lar dispose edilmelidir.
+
+---
+
+# 19. KULLANILACAK PAKETLER
+
+| Paket | Kullanım amacı |
+|---|---|
+| connectivity_plus | Ağ bağlantısı türünü takip etme |
+| dio | Merkezi HTTP Client |
+| retrofit | API servis katmanı |
+| flutter_riverpod | Network state management |
+| riverpod_annotation | Provider tanımları |
+| riverpod_generator | Provider code generation |
+| drift | Offline operation ve yerel veri kuyruğu |
+| shared_preferences | Basit bağlantı tercihleri |
+| flutter_secure_storage | Güvenli token depolama |
+| flutter_animate | Network error animasyonları |
+| lottie | Özel offline ve reconnect animasyonları |
+| rive | Etkileşimli ağ durum animasyonları |
+| flutter_svg | Network ikonları |
+| lucide | İkon sistemi |
+| gap | UI boşlukları |
+| flutter_screenutil | Responsive boyutlandırma |
+| logger | Network logları |
+| talker_flutter | Debug ve hata inceleme |
+| sentry_flutter | Production hata takibi |
+| internet_connection_checker_plus | İsteğe bağlı internet erişilebilirliği kontrolü |
+| mocktail | Network testleri |
+| flutter_test | Widget testleri |
+| integration_test | Uçtan uca bağlantı testleri |
+| fake_async | Retry ve zaman tabanlı testler |
+
+Notlar:
+
+- connectivity_plus ağ türünü takip etmek içindir; tek başına internet erişimini doğrulamaz.
+- internet_connection_checker_plus kullanılacaksa ikinci bir bağlantı kontrolü oluşturmak yerine merkezi Network Monitor ile entegre edilmelidir.
+- Dio ve Retrofit API iletişiminde ana altyapı olmalıdır.
+- Drift bekleyen çevrimdışı işlemleri kalıcı tutmalıdır.
+
+---
+
+# 20. TEST REQUIREMENTS
+
+## Unit Tests
+
+- Online state.
+- Offline state.
+- Backend unavailable.
+- Network status transitions.
+- HTTP error mapping.
+- Retry policy.
+- Exponential backoff.
+- Duplicate request prevention.
+- Pending operation management.
+- Reconnect flow.
+- Token refresh coordination.
+
+## Widget Tests
+
+- Offline banner.
+- Full screen network error.
+- Inline error.
+- Retry button.
+- Reconnecting indicator.
+- Server unavailable message.
+- Responsive layout.
+- Light/Dark Theme.
+
+## Integration Tests
+
+- İnternet kapatıldığında offline durumuna geçiş.
+- İnternet yeniden açıldığında online durumuna geçiş.
+- Backend erişilemezken uygulamanın çalışması.
+- Timeout sonrasında retry.
+- 401 sonrasında token yenileme.
+- 429 sonrasında Retry-After uygulama.
+- Çevrimdışı yumurta ilerlemesi.
+- Drift üzerinden soru yükleme.
+- Yeniden bağlantıda senkronizasyon.
+- Uygulama kapanıp açıldığında pending işlemlerin korunması.
+- Ödeme sırasında bağlantının kesilmesi.
+- Ödeme sonucu belirsiz olduğunda yeni ödeme oluşturulmaması.
+
+## Failure Injection Tests
+
+- DNS çözümleme başarısızlığı.
+- TCP bağlantı hatası.
+- Connection Reset.
+- Sunucu timeout.
+- API Gateway timeout.
+- Redis bağlantı hatası.
+- Drift yazma hatası.
+- Backend yeniden başlatılması.
+- Aynı anda birden fazla bağlantı değişikliği.
+- Reconnect sırasında ikinci senkronizasyon isteği.
+
+---
+
+# 21. ACCEPTANCE CRITERIA
+
+## Network Monitoring
+
+- [ ] Bağlantı türü takip ediliyor.
+- [ ] Gerçek backend erişilebilirliği kontrol ediliyor.
+- [ ] Online ve Offline durumları ayrılıyor.
+- [ ] Server Unavailable durumu destekleniyor.
+- [ ] Unstable Connection durumu destekleniyor.
+- [ ] Duplicate network event engelleniyor.
+
+## UI Components
+
+- [ ] Offline Banner tamamlandı.
+- [ ] Full Screen Network Error tamamlandı.
+- [ ] Inline Network Error tamamlandı.
+- [ ] Network Snackbar entegrasyonu tamamlandı.
+- [ ] Maintenance Screen tamamlandı.
+- [ ] Retry butonu çalışıyor.
+- [ ] Responsive tasarım tamamlandı.
+
+## Request Management
+
+- [ ] Merkezi Dio Client oluşturuldu.
+- [ ] Error Mapper tamamlandı.
+- [ ] Interceptor yapısı tamamlandı.
+- [ ] Timeout yönetimi tamamlandı.
+- [ ] Retry Policy tamamlandı.
+- [ ] Cancellation destekleniyor.
+- [ ] 401 Token Refresh yönetimi tamamlandı.
+- [ ] 429 Retry-After desteği tamamlandı.
+
+## Offline Support
+
+- [ ] Drift offline verileri saklıyor.
+- [ ] Bekleyen işlemler korunuyor.
+- [ ] Çevrimdışı oyun çalışıyor.
+- [ ] Bağlantı geri geldiğinde senkronizasyon başlıyor.
+- [ ] Duplicate sync engelleniyor.
+- [ ] Ödeme işlemleri güvenli biçimde kontrol ediliyor.
+
+## Testing
+
+- [ ] Unit testleri başarılı.
+- [ ] Widget testleri başarılı.
+- [ ] Integration testleri başarılı.
+- [ ] Failure Injection testleri başarılı.
+
+---
+
+# 22. FINAL DEVELOPMENT RULES
+
+1. Bütün network hataları merkezi hata yönetimi üzerinden sınıflandırılmalıdır.
+2. connectivity_plus tek başına internet erişiminin kanıtı olarak kullanılmamalıdır.
+3. Her sayfa kendi Network Monitor servisini oluşturmamalıdır.
+4. Dio merkezi API Client üzerinden kullanılmalıdır.
+5. HTTP 401 ve 403 bağlantı hatası olarak değerlendirilmemelidir.
+6. GET ve idempotent işlemler dışında korumasız otomatik retry uygulanmamalıdır.
+7. Ödeme işlemleri genel retry sisteminden bağımsız yönetilmelidir.
+8. Drift çevrimdışı oyun verilerini korumalıdır.
+9. Bağlantı geri geldiğinde senkronizasyon güvenli şekilde devam etmelidir.
+10. Bekleyen işlemler idempotency ile korunmalıdır.
+11. Her network hatası kullanıcıya teknik detaylarıyla gösterilmemelidir.
+12. Kullanıcıya ait veriler network hatası nedeniyle silinmemelidir.
+13. Bütün network işlemleri loglanmalı ve izlenebilmelidir.
+14. Uygulama internet olmadan temel oyun işlevlerini sürdürebilmelidir.
+15. Network Management, Clean Architecture kurallarına uygun geliştirilmelidir.
+
+**SONUÇ:** Network Error Component yalnızca hata mesajı gösteren bir widget değil; uygulamanın bağlantı durumunu yöneten, hata sınıflandırması yapan, güvenli retry uygulayan, offline-first çalışma düzenini koruyan ve bağlantı geri geldiğinde veri senkronizasyonunu yöneten merkezi bir Network Management sistemi olarak geliştirilmelidir.

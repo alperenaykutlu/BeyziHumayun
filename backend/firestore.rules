@@ -1,0 +1,85 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function published() {
+      return resource.data.get('enabled', false) == true ||
+          resource.data.get('published', false) == true;
+    }
+
+    // User documents and user-scoped records are server-written. The mobile
+    // app may read only the authenticated user's own documents.
+    match /users/{userId} {
+      allow get: if owns(userId);
+      allow list: if false;
+      allow create, update, delete: if false;
+
+      match /{userDocument=**} {
+        allow read: if owns(userId);
+        allow write: if false;
+      }
+    }
+
+    // Public catalog and game content is readable only after publication.
+    match /toys/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /toyShelves/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /toyAreas/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /eggTypes/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /difficultyTiers/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /eggConfigurations/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /collections/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /provinces/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /puzzleQuestions/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+    match /inventory/{documentId} {
+      allow read: if published();
+      allow write: if false;
+    }
+
+    // Global order reads are limited to records owned by the signed-in UID.
+    // Payments, wallets, ledgers, rewards, admin logs, inboxes and outboxes
+    // remain inaccessible to mobile clients.
+    match /orders/{orderId} {
+      allow get, list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

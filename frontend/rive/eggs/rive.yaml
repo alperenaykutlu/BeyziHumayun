@@ -1,0 +1,4 @@
+name: onboarding_eggs
+main: ornitorenk
+output:
+  dir: build

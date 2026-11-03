@@ -1,0 +1,710 @@
+# ADS SYSTEM — MASTER TECHNICAL SPECIFICATION
+
+## 1. GENEL AMAÇ
+
+Uygulamada üç farklı reklam türü kullanılacaktır.
+
+1. Rewarded Ads — Reklam izleyerek 5 elmas kazanma.
+2. Interstitial Ads — Oyun akışının belirli geçiş noktalarında tam ekran reklam.
+3. Banner Ads — Her 4 tamamlanmış oyunda bir sayfanın üst veya alt bölümünde reklam gösterimi.
+
+Bütün reklamlar Google Mobile Ads SDK üzerinden yönetilmelidir.
+
+Temel paket:
+
+`google_mobile_ads`
+
+Reklam sistemi merkezi bir Ads Management Service üzerinden yönetilmelidir.
+
+Reklam gösterim kararları, kullanıcı durumları, Premium kontrolü ve gösterim sıklığı birbirinden bağımsız yönetilebilir olmalıdır.
+
+Reklam sistemi oyun mantığından ayrılmalıdır.
+
+---
+
+# 2. AD TYPE 01 — REWARDED ADS
+
+## 2.1 Amaç
+
+Oyuncunun isteğe bağlı olarak reklam izleyerek elmas kazanmasını sağlayan reklam türüdür.
+
+Bu reklamın ödülü:
+
+**1 tamamlanmış ödüllü reklam = 5 elmas**
+
+Oyuncu reklam izlemeyi kendisi başlatmalıdır.
+
+Reklam izlenmesi karşılığında elmas kazanacağı açıkça belirtilmelidir.
+
+## 2.2 UI Design
+
+Rewarded reklam butonu aşağıdaki alanlarda kullanılabilir:
+
+- Elmas mağazası.
+- Elmas bakiyesi yetersiz ekranı.
+- Ekstra oyun hakkı ekranı.
+- Ana sayfa.
+- Ödül ve bonus bölümü.
+
+Buton tasarımı:
+
+- Reklam ikonu.
+- +5 elmas göstergesi.
+- "Reklam İzle, 5 Elmas Kazan" metni.
+- Loading durumu.
+- Reklam hazır değil durumu.
+
+Butona tıklandığında doğrudan reklam başlatılmalıdır.
+
+Kullanıcıya reklamın karşılığında ne kazanacağı önceden açıklanmalıdır.
+
+## 2.3 Reward Mechanism
+
+Reklam izlenmeye başlandığında kullanıcıya hemen elmas verilmemelidir.
+
+AdMob reklamının ödül kazanma callback'i tetiklendiğinde ödül süreci başlatılmalıdır.
+
+Kullanılacak callback:
+
+`onUserEarnedReward`
+
+İşleyiş:
+
+1. Kullanıcı reklam butonuna basar.
+2. Rewarded reklam yüklenmişse gösterilir.
+3. Kullanıcı reklamı izler.
+4. AdMob ödül kazanma event'ini üretir.
+5. Backend'e ödül doğrulama süreci başlatılır.
+6. Sunucu doğrulaması tamamlanır.
+7. Kullanıcının elmas bakiyesine 5 elmas eklenir.
+8. Başarı bildirimi gösterilir.
+
+## 2.4 Early Exit / Skip
+
+Kullanıcı reklamı ödül kazanma event'i oluşmadan kapatır veya reklamdan çıkarsa ödül verilmemelidir.
+
+Kurallar:
+
+- Reklamın açılması ödül kazandırmaz.
+- Reklamın görüntülenmesi tek başına ödül kazandırmaz.
+- Reklamın üzerine tıklanması ödül kazandırmaz.
+- Reklamın ödül callback'i olmadan kapatılması ödül kazandırmaz.
+- Yalnızca geçerli ödül kazanma olayı kabul edilir.
+
+Reklam kapatıldığında doğrudan elmas ekleyen bir callback kullanılmamalıdır.
+
+## 2.5 Server-Side Verification (SSV)
+
+Elmas gibi ekonomik değeri bulunan oyun varlıklarında sunucu taraflı doğrulama uygulanmalıdır.
+
+AdMob Server-Side Verification kullanılmalıdır.
+
+Backend:
+- Kullanıcı kimliğini doğrulamalı.
+- Reward session ID kontrolü yapmalı.
+- AdMob imza doğrulamasını gerçekleştirmeli.
+- Reklam ödül olayının geçerli olduğunu doğrulamalı.
+- Aynı ödül işleminin ikinci kez uygulanmasını engellemeli.
+- Elmas bakiyesini atomik olarak güncellemeli.
+
+Ödül işlemi için benzersiz transaction ID tutulmalıdır.
+
+Örnek:
+
+- userId
+- rewardSessionId
+- adNetwork
+- adTransactionId
+- rewardType
+- rewardAmount: 5
+- verificationStatus
+- createdAt
+
+Aynı transaction ID ile ikinci kez elmas tanımlanmamalıdır.
+
+İstemci callback'i geldiğinde arayüzde ödül beklemede durumu gösterilebilir. Nihai elmas bakiyesi backend doğrulamasından sonra güncellenmelidir.
+
+İnternet kesintisi nedeniyle doğrulama gecikirse ödül kaybolmamalı; sunucu doğrulama sonucu daha sonra hesaba yansıtılmalıdır.
+
+## 2.6 Reward States
+
+Aşağıdaki durumlar desteklenmelidir:
+
+- idle
+- loading
+- ready
+- showing
+- rewardPending
+- verifying
+- rewarded
+- dismissedWithoutReward
+- failedToLoad
+- failedToShow
+- verificationFailed
+
+## 2.7 Reward Feedback
+
+Başarılı reklam sonrasında:
+
+- +5 elmas animasyonu.
+- Elmas ikonunun parlaması.
+- Bakiye artış animasyonu.
+- Kısa başarı bildirimi.
+
+gösterilmelidir.
+
+Başarısız durumda kullanıcıya reklamın yüklenemediği veya ödülün doğrulanamadığı açıklanmalıdır.
+
+Kullanıcının elmas bakiyesi hiçbir durumda yalnızca Flutter tarafında değiştirilmemelidir.
+
+---
+
+# 3. AD TYPE 02 — INTERSTITIAL ADS
+
+## 3.1 Amaç
+
+Oyun akışı içerisindeki belirli geçiş noktalarında tam ekran reklam gösterilmelidir.
+
+Bu reklam türü kullanıcıya elmas veya başka oyun içi ödül kazandırmaz.
+
+Amaç reklam gösterimi üzerinden gelir elde etmektir.
+
+Kullanılacak reklam türü:
+
+`InterstitialAd`
+
+## 3.2 Reklam Gösterim Noktaları
+
+Interstitial reklamlar oyun sırasında kullanıcının aktif olarak bulmaca çözdüğü veya yumurtaya dokunduğu anda gösterilmemelidir.
+
+Yalnızca doğal geçiş noktalarında gösterilmelidir.
+
+Uygun noktalar:
+
+- Bir oyun aşaması tamamlandığında.
+- Birden fazla sorudan oluşan bölüm sona erdiğinde.
+- Yeni koleksiyona geçmeden önce.
+- Oyun oturumu tamamlandığında.
+- Ana sayfaya dönülen uygun geçiş noktalarında.
+
+Projenin oyun akışında belirlenen reklam noktaları Remote Config veya backend yapılandırması üzerinden yönetilebilir olmalıdır.
+
+Reklam her kullanıcı etkileşiminde gösterilmemelidir.
+
+## 3.3 Reklam Akışı
+
+1. Oyun aşaması tamamlanır.
+2. Interstitial reklam uygunluğu kontrol edilir.
+3. Reklam önceden yüklenmiş durumdaysa gösterilir.
+4. Reklam tam ekran açılır.
+5. AdMob kendi reklam arayüzünü yönetir.
+6. Kullanıcı reklamı AdMob'un sunduğu kapatma kontrolüyle kapatır.
+7. Uygulama oyun akışına devam eder.
+
+Reklam yüklenmemişse kullanıcı gereksiz bekletilmemeli ve oyun akışı devam etmelidir.
+
+## 3.4 Önemli Reklam Kontrolü
+
+AdMob reklamının kendi kapatma veya atlama butonundan önce uygulamanın üzerine özel bir X, Geç veya Kapat butonu yerleştirilmemelidir.
+
+Reklamın üzerine özel kapatma katmanı eklenmemelidir.
+
+Reklamın gerçek tıklama alanına müdahale edilmemelidir.
+
+Kullanıcının uygulamaya ait bir kapatma butonuna basarak reklamverenin sayfasına otomatik yönlendirilmesi sağlanmamalıdır.
+
+Kullanıcının reklamı açması veya reklamverenin sayfasına gitmesi yalnızca reklamın kendi gerçek etkileşim mekanizması üzerinden gerçekleşmelidir.
+
+Bu davranışlar yanlışlıkla reklama tıklama oluşturabileceğinden uygulanmamalıdır.
+
+Uygulama, reklam kapatıldıktan sonra kendi oyun ekranına veya bir sonraki aşamaya geçebilir.
+
+## 3.5 Interstitial Frequency
+
+Reklamlar kontrollü sıklıkta gösterilmelidir.
+
+- Her yumurta kırıldığında reklam gösterilmemeli.
+- Her soru sonrasında otomatik reklam açılmamalı.
+- Kullanıcı aktif olarak bulmaca çözerken reklam gösterilmemeli.
+- İki tam ekran reklam art arda gösterilmemeli.
+- Aynı geçiş noktasında tekrar reklam gösterilmesi engellenmeli.
+- Frekans sınırları merkezi olarak yönetilmeli.
+
+Başlangıç yapılandırması için:
+
+- En az 4 tamamlanmış oyun arasında bir interstitial gösterimi değerlendirilmesi.
+- Önceki reklamdan sonra minimum gösterim aralığı.
+- Kullanıcı başına günlük gösterim sınırı.
+- Reklam gösterilmeye uygun ekran kontrolü.
+
+tanımlanmalıdır.
+
+Kesin gösterim sıklığı Remote Config üzerinden değiştirilebilir olmalıdır.
+
+AdMob'un doğal geçiş noktası, reklam aralığı ve kullanıcı deneyimi kuralları önceliklidir.
+
+## 3.6 Loading Management
+
+Reklam gösterilmeden önce InterstitialAd yüklenmiş olmalıdır.
+
+Reklam yükleme işlemi oyun sırasında arka planda hazırlanmalıdır.
+
+Reklam gösterildikten sonra:
+
+- Kullanılan reklam dispose edilmeli.
+- Yeni reklam yükleme işlemi başlatılmalı.
+- Aynı reklam nesnesi ikinci kez gösterilmemeli.
+- Gösterim callback'leri merkezi şekilde yönetilmeli.
+
+## 3.7 Premium Control
+
+Premium kullanıcılar için interstitial reklamlar gösterilmemelidir.
+
+Premium aboneliği aktif olduğunda reklam uygunluğu false olarak belirlenmelidir.
+
+Premium durumu backend ve satın alma doğrulamasıyla kontrol edilmelidir.
+
+---
+
+# 4. AD TYPE 03 — BANNER ADS
+
+## 4.1 Amaç
+
+Banner reklamlar uygulamanın sayfa üst veya alt bölümünde gösterilen yatay reklam alanlarıdır.
+
+Bu reklam türü için frekans kuralı:
+
+**Her 4 tamamlanmış oyunda bir banner reklam gösterimi.**
+
+Banner reklamlar oyun oynama sırasında ekranın üzerine açılmamalıdır.
+
+Belirli bir reklam alanı ekran düzeninde önceden ayrılmalıdır.
+
+## 4.2 Banner Placement
+
+Banner yalnızca şu iki konumdan birinde gösterilmelidir:
+
+- Sayfanın üst bölümü.
+- Sayfanın alt bölümü.
+
+Yerleşim sayfa yapılandırmasından belirlenmelidir.
+
+Aynı anda üstte ve altta iki ayrı banner gösterilmemelidir.
+
+Önerilen kullanım alanları:
+
+- Home Page.
+- Oyuncak kataloğu.
+- Koleksiyon ekranı.
+- Oyun sonuç ekranı.
+- Profil veya uygun içerik ekranları.
+
+Aktif bulmaca ve yumurta kırma alanında banner gösterimi yapılmamalıdır.
+
+## 4.3 Fourth Game Rule
+
+Tamamlanan oyun sayısı takip edilmelidir.
+
+Bir oyunun tamamlanması, ilgili oyun oturumunun terminal duruma ulaşmasıyla belirlenmelidir.
+
+Aynı oyun oturumu iki kez sayılmamalıdır.
+
+Örnek:
+
+| Tamamlanan oyun | Banner durumu |
+|---:|---|
+| 1 | Gösterilmez |
+| 2 | Gösterilmez |
+| 3 | Gösterilmez |
+| 4 | Banner uygunluğu oluşur |
+| 5 | Yeni gösterim hakkı oluşmaz |
+| 6 | Yeni gösterim hakkı oluşmaz |
+| 7 | Yeni gösterim hakkı oluşmaz |
+| 8 | Yeni banner uygunluğu oluşur |
+| 12 | Yeni banner uygunluğu oluşur |
+
+Banner gösterim hakkı oluştuğunda uygun ekran kontrol edilir.
+
+Banner reklamın gösterim işlemi başarılı olduğunda ilgili gösterim hakkı tüketilir.
+
+Banner yüklenemezse oyun ilerlemesi engellenmemeli ve kullanıcı bekletilmemelidir.
+
+Bir sonraki dört oyunluk periyot için sayaç yönetimi devam etmelidir.
+
+## 4.4 Banner Design
+
+Banner reklamın kendi görünümü AdMob tarafından sağlanmalıdır.
+
+Uygulama yalnızca reklamın yerleştirileceği alanı yönetmelidir.
+
+- Reklam alanının boyutu dinamik belirlenmeli.
+- Cihaz genişliğine uygun adaptive banner tercih edilmeli.
+- Reklam içeriği uygulamanın oyun butonlarıyla karıştırılmamalı.
+- Reklam alanı için yeterli boşluk bırakılmalı.
+- Banner, kullanıcı kaydırdığında başka bir içeriğin üzerine taşmamalı.
+- Ad etiketi veya reklamın ayırt edilebilirliği korunmalı.
+
+Banner kendi reklam etkileşim alanının dışında özel kapatma butonu veya yanıltıcı yönlendirme içermemelidir.
+
+## 4.5 Banner Lifecycle
+
+Desteklenecek durumlar:
+
+- initial
+- loading
+- loaded
+- visible
+- failed
+- disposed
+
+Banner ekran içerisinde artık gerekli değilse dispose edilmelidir.
+
+Aynı banner nesnesi tekrar kullanılacaksa lifecycle doğru yönetilmelidir.
+
+---
+
+# 5. PREMIUM AD MANAGEMENT
+
+Premium abonelik sistemi reklamsız kullanım sağlamalıdır.
+
+Premium kullanıcılar için:
+
+- Interstitial reklam gösterilmez.
+- Banner reklam gösterilmez.
+- Rewarded reklam gösterilmez.
+- Otomatik reklam yükleme işlemleri başlatılmaz.
+
+Premium abonelik durumu güvenilir satın alma doğrulamasından alınmalıdır.
+
+Premium aboneliği sona erdiğinde reklam sistemi tekrar aktif hale gelebilir.
+
+Premium kullanıcıların reklam izleyerek elmas kazanma özelliği bulunmayacaktır. Elmas kazanmak için alternatif oyun içi görev veya ödül mekanizması geliştirilebilecek şekilde sistem genişletilebilir olmalıdır.
+
+---
+
+# 6. AGE-BASED AD MANAGEMENT
+
+Uygulamanın hedef kitlesi çocukları ve yetişkinleri kapsadığı için reklam yönetimi yaş grubuna duyarlı olmalıdır.
+
+Kategoriler:
+
+- 0-7
+- 7-12
+- 12-16
+- 16+
+
+Reklam istekleri kullanıcının yaş ve uygunluk durumuna göre yapılandırılmalıdır.
+
+Kurallar:
+
+- Çocuk kullanıcılarda kişiselleştirilmiş reklam gösterilmemelidir.
+- Gerekli child-directed treatment ve under-age-of-consent yapılandırmaları uygulanmalıdır.
+- Çocuklara uygun reklam içeriği filtreleri kullanılmalıdır.
+- Bilinmeyen yaş kullanıcıları için güvenli reklam politikası uygulanmalıdır.
+- Google Play Families gereksinimleri kontrol edilmelidir.
+- İlgili SDK sürümünün hedef kitle için uygunluğu doğrulanmalıdır.
+- Reklamlar çocukları yanlışlıkla tıklamaya yönlendirecek biçimde yerleştirilmemelidir.
+- Çocukların oyun deneyimini engelleyen aşırı reklam kullanımı yapılmamalıdır.
+
+Yaş seçimi ekranı, reklam uygunluğunu belirleyen güvenilir başlangıç noktası olmalı ancak gerekli ebeveyn ve yaş doğrulama kurallarının yerine geçmemelidir.
+
+Yaş bilgisinin istemciden değiştirilerek reklam politikalarının aşılması engellenmelidir.
+
+---
+
+# 7. ADS MANAGEMENT SERVICE
+
+Üç reklam türü tek bir merkezi reklam yönetim servisi tarafından koordine edilmelidir.
+
+Reklam yönetim sisteminin sorumlulukları:
+
+- AdMob SDK initialization.
+- Rewarded ad loading.
+- Interstitial ad loading.
+- Banner ad loading.
+- Ad display eligibility.
+- Premium kontrolü.
+- Yaş grubuna göre reklam yapılandırması.
+- Reklam sıklığı kontrolü.
+- Ad lifecycle yönetimi.
+- Reklam hata yönetimi.
+- SSV ödül doğrulama süreci.
+- Reklam gösterimlerinin loglanması.
+
+Reklamlar sayfaların içerisinde ayrı ayrı initialize edilmemelidir.
+
+Aynı reklamın aynı anda birden fazla yerde gösterilmesi engellenmelidir.
+
+---
+
+# 8. STATE MANAGEMENT
+
+Riverpod kullanılmalıdır.
+
+Reklam state'leri ile oyun state'leri birbirinden ayrılmalıdır.
+
+## Rewarded Ad State
+
+- rewardedAd
+- rewardLoading
+- rewardShowing
+- rewardPending
+- rewardVerified
+- rewardFailed
+
+## Interstitial Ad State
+
+- interstitialAd
+- interstitialLoading
+- interstitialShowing
+- interstitialDismissed
+- interstitialFailed
+
+## Banner Ad State
+
+- bannerAd
+- bannerLoading
+- bannerLoaded
+- bannerVisible
+- bannerFailed
+
+## Global Ad State
+
+- adsInitialized
+- isPremium
+- userAgeCategory
+- adsAllowed
+- bannerEligible
+- interstitialEligible
+- rewardedEligible
+
+Bir reklam state'i diğer reklam türünün state'ini değiştirmemelidir.
+
+---
+
+# 9. BACKEND & FIRESTORE DATA
+
+Reklamla ilgili kritik ekonomi ve kullanıcı uygunluk bilgileri backend üzerinden doğrulanmalıdır.
+
+Firestore üzerinde aşağıdaki bilgiler tutulabilir:
+
+## User Ad Settings
+
+- userId
+- isPremium
+- ageCategory
+- adsEnabled
+- personalizedAdsAllowed
+- updatedAt
+
+## Ad Reward Transaction
+
+- rewardTransactionId
+- userId
+- adNetwork
+- adTransactionId
+- rewardType
+- rewardAmount
+- status
+- verifiedAt
+
+## Ad Frequency
+
+- userId
+- completedGameCount
+- lastBannerImpressionAt
+- lastInterstitialAt
+- dailyInterstitialCount
+- updatedAt
+
+## Backend Responsibilities
+
+- Ödüllü reklam callback doğrulaması.
+- Elmas bakiyesi güncelleme.
+- Duplicate reward önleme.
+- Premium durumunu kontrol etme.
+- Kullanıcı reklam uygunluğu.
+- Oyun tamamlanma sayısını doğrulama.
+- Reklam sıklığı yapılandırması.
+- Güvenli reklam ayarları.
+
+Reklamın açılması, tıklanması veya kapatılması kullanıcıya elmas kazandırmamalıdır.
+
+---
+
+# 10. REMOTE CONFIGURATION
+
+Reklam yönetimi sabit kodlanmamalıdır.
+
+Aşağıdaki ayarlar değiştirilebilir olmalıdır:
+
+- Rewarded reward amount: 5 diamonds.
+- Banner frequency: 4 completed games.
+- Interstitial frequency.
+- Banner placement: top / bottom.
+- Interstitial enabled.
+- Banner enabled.
+- Rewarded enabled.
+- Premium ad suppression.
+- Child ad configuration.
+- Maintenance mode.
+
+Yapılandırma alınamadığında güvenli varsayılanlar kullanılmalıdır.
+
+Reklam sıklığı güncellenirken kullanıcı deneyimini bozacak ani artışlar yapılmamalıdır.
+
+---
+
+# 11. ERROR HANDLING
+
+Aşağıdaki durumlar ayrı ayrı yönetilmelidir:
+
+- AdMob initialization failure.
+- Rewarded ad load failure.
+- Rewarded ad show failure.
+- Reward callback gelmemesi.
+- SSV doğrulama gecikmesi.
+- Interstitial load failure.
+- Interstitial show failure.
+- Banner load failure.
+- İnternet bağlantısının kesilmesi.
+- Premium durumunun doğrulanamaması.
+- Ad frequency limitine ulaşılması.
+
+Reklam başarısız olduğunda oyun durdurulmamalıdır.
+
+Reklamın yüklenmemesi kullanıcının kazandığı oyun ilerlemesini etkilememelidir.
+
+Reklam gösterilemediğinde yeniden deneme mekanizması kontrollü olmalıdır.
+
+---
+
+# 12. LOGGING & ANALYTICS
+
+Firebase Analytics ve Sentry kullanılmalıdır.
+
+Takip edilecek olaylar:
+
+- ad_initialized
+- rewarded_ad_requested
+- rewarded_ad_loaded
+- rewarded_ad_started
+- rewarded_ad_earned
+- rewarded_ad_dismissed
+- rewarded_ad_verified
+- rewarded_ad_failed
+- interstitial_requested
+- interstitial_shown
+- interstitial_dismissed
+- banner_requested
+- banner_loaded
+- banner_impression
+- banner_failed
+
+Elmas ödül işlemleri ayrıca backend transaction kayıtlarında tutulmalıdır.
+
+Kişisel veya hassas kullanıcı bilgileri reklam event'lerine eklenmemelidir.
+
+---
+
+# 13. PERFORMANCE REQUIREMENTS
+
+- Reklamlar gösterilmeden önce yüklenmelidir.
+- Reklam yükleme ana UI thread'ini bloklamamalıdır.
+- Aynı reklam nesnesi birden fazla kez kullanılmamalıdır.
+- Banner boyutları responsive olmalıdır.
+- Kullanılmayan reklam nesneleri dispose edilmelidir.
+- Reklam geçişlerinde oyun state'i korunmalıdır.
+- Reklam kapanınca ekran doğru state ile devam etmelidir.
+- Reklam yüklenemediğinde kullanıcı bekletilmemelidir.
+
+---
+
+# 14. KULLANILACAK PAKETLER
+
+| Paket | Kullanım amacı |
+|---|---|
+| google_mobile_ads | Rewarded, Interstitial ve Banner reklamlar |
+| flutter_riverpod | Reklam state yönetimi |
+| firebase_core | Firebase initialization |
+| firebase_analytics | Reklam event takibi |
+| cloud_firestore | Kullanıcı reklam tercihleri ve referans kayıtları |
+| firebase_auth | Kullanıcı kimlik doğrulama |
+| dio | Dart backend bağlantısı |
+| retrofit | API servisleri |
+| drift | Yerel reklam frekansı cache'i ve bekleyen işlemler |
+| connectivity_plus | Bağlantı kontrolü |
+| logger | Reklam logları |
+| sentry_flutter | Reklam kaynaklı hata takibi |
+| flutter_animate | Elmas ödül animasyonları |
+| vibration | Ödül kazanma haptic feedback |
+
+---
+
+# 15. TEST REQUIREMENTS
+
+## Rewarded Ads
+
+- [ ] Reklam başarıyla yükleniyor.
+- [ ] Kullanıcı reklamı başlatabiliyor.
+- [ ] Reklam tamamlanınca reward callback tetikleniyor.
+- [ ] 5 elmas yalnızca doğrulama sonrası veriliyor.
+- [ ] Erken çıkışta elmas verilmiyor.
+- [ ] Duplicate reward engelleniyor.
+- [ ] SSV doğrulaması çalışıyor.
+- [ ] İnternet kesildiğinde ödül kaybolmuyor.
+
+## Interstitial Ads
+
+- [ ] Yalnızca uygun geçiş noktalarında gösteriliyor.
+- [ ] Reklam yüklenmeden kullanıcı bekletilmiyor.
+- [ ] Reklamın kendi kapatma kontrolü kullanılıyor.
+- [ ] Özel kapatma katmanı bulunmuyor.
+- [ ] Reklam kapandıktan sonra oyun devam ediyor.
+- [ ] Premium kullanıcıya gösterilmiyor.
+- [ ] Frequency cap çalışıyor.
+
+## Banner Ads
+
+- [ ] Her 4 tamamlanmış oyunda gösterim uygunluğu oluşuyor.
+- [ ] Yerleşim üst veya alt bölümde yapılıyor.
+- [ ] Oyun ekranındaki aktif etkileşimleri engellemiyor.
+- [ ] Reklam içeriği oyun içeriğinden ayırt edilebiliyor.
+- [ ] Yükleme başarısızlığında oyun devam ediyor.
+- [ ] Premium kullanıcıya gösterilmiyor.
+- [ ] Lifecycle ve dispose işlemleri doğru çalışıyor.
+
+## Security & Compliance
+
+- [ ] Ödül bakiyesi sunucu tarafından doğrulanıyor.
+- [ ] Reward transaction ID benzersiz.
+- [ ] Çocuk kullanıcı reklam ayarları uygulanıyor.
+- [ ] Reklamlar yanlışlıkla tıklamaya neden olacak şekilde yerleştirilmiyor.
+- [ ] Test ve gerçek reklam birimleri ayrılmış.
+- [ ] Google Play Families gereksinimleri kontrol edilmiş.
+
+---
+
+# 16. FINAL SYSTEM RULES
+
+**RULE 01 — REWARDED**
+
+Bir ödüllü reklamın geçerli ödül callback'i oluşup sunucu doğrulaması tamamlandığında 5 elmas verilir. Erken kapatma veya yalnızca reklam görüntüleme ödül kazandırmaz.
+
+**RULE 02 — INTERSTITIAL**
+
+Tam ekran reklamlar yalnızca uygun oyun geçişlerinde gösterilir. Reklamın kendi kapatma kontrolüne müdahale edilmez. Uygulama reklam tıklamasını zorlamaz veya sahte kapatma butonuyla reklamveren sayfasına yönlendirme yapmaz.
+
+**RULE 03 — BANNER**
+
+Her 4 tamamlanmış oyunda bir banner gösterim hakkı oluşur. Banner uygun bir sayfanın üst veya alt bölümünde yer alır. Aktif oyun etkileşimleriyle çakışmaz.
+
+**RULE 04 — PREMIUM**
+
+Premium abonelik bütün AdMob reklam gösterimlerini devre dışı bırakır.
+
+**RULE 05 — CHILD SAFETY**
+
+Çocuk kullanıcılar için reklam içeriği, kişiselleştirme, reklam formatı ve SDK uygunluğu yaş grubuna göre yönetilir.
+
+**SONUÇ:** Ads System, üç reklam türünü merkezi olarak yöneten, elmas ekonomisiyle güvenli şekilde entegre edilen, backend doğrulamalı ve kullanıcı deneyimini koruyan bağımsız bir monetizasyon modülü olarak geliştirilmelidir.

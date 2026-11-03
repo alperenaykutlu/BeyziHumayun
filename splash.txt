@@ -1,0 +1,310 @@
+# SPLASH SCREEN — TECHNICAL SPECIFICATION
+
+## 1. Amaç
+
+Splash Screen, uygulama açıldığında gösterilen ilk ekrandır.
+
+Görevleri:
+- Uygulamanın görsel kimliğini göstermek.
+- Firebase başlangıç işlemlerini tamamlamak.
+- Yerel veritabanını başlatmak.
+- Kullanıcı oturumunu kontrol etmek.
+- Kullanıcı verilerini ve oyun ilerlemesini yüklemek.
+- Gerekli yapılandırmaları hazırlamak.
+- Kullanıcıyı doğru ekrana yönlendirmek.
+
+Splash Screen yalnızca görsel bir açılış ekranı değildir. Uygulamanın başlangıç orkestrasyon katmanıdır.
+
+## 2. Görsel Tasarım
+
+### Genel yapı
+- Tam ekran tasarım.
+- Edge-to-edge görünüm.
+- Status bar ve navigation bar tasarımla uyumlu olmalı.
+- Gereksiz sistemsel görsel öğeler gösterilmemeli.
+- Tasarım Android ve iOS cihazlarda tutarlı olmalı.
+
+### Arka plan
+- Oyunun ana renk paleti kullanılmalı.
+- Hafif gradient arka plan tercih edilmeli.
+- Arka planda düşük opaklıklı dekoratif yumurta şekilleri bulunmalı.
+- Dekoratif öğeler kullanıcı etkileşimini engellememeli.
+
+### Logo
+- Ekranın merkezinde oyun logosu bulunmalı.
+- Logo yüksek çözünürlüklü SVG veya uygun raster asset olmalı.
+- Logo ölçeklendirilirken oranları korunmalı.
+- Logo giriş animasyonuyla görünmeli.
+
+### Animasyon
+- Logo başlangıçta küçük ölçekte görünmeli.
+- Scale animasyonu ile normal boyutuna ulaşmalı.
+- Hafif opacity geçişi uygulanmalı.
+- Logo çevresinde yumurta temalı dekoratif animasyon kullanılabilir.
+- Animasyonlar akıcı ve performanslı olmalı.
+- Animasyonlar 60 FPS hedefiyle çalışmalı.
+- Reduced Motion tercihine saygı gösterilmeli.
+
+### Loading Indicator
+- Logo altında özel tasarımlı loading indicator bulunmalı.
+- Standart Android CircularProgressIndicator doğrudan kullanılmamalı.
+- Yumurtanın çatlama veya dolma mantığından esinlenen özel bir loading animasyonu tercih edilmeli.
+- Yükleme durumu gerektiğinde kısa bir metinle desteklenmeli.
+
+## 3. Widget Hiyerarşisi
+
+SplashPage
+- Scaffold
+  - BackgroundContainer
+    - DecorativeEggBackground
+    - SafeArea
+      - Column
+        - Spacer
+        - GameLogo
+        - LogoAnimation
+        - LoadingIndicator
+        - LoadingStatusText
+        - Spacer
+        - AppVersionText
+
+Her widget bağımsız dosyada tutulmalı.
+
+Tek bir SplashPage içerisinde bütün UI ve animasyon kodları yazılmamalı.
+
+## 4. Dosya Yapısı
+
+lib/
+- core/
+  - constants/
+  - theme/
+  - routing/
+  - services/
+- features/
+  - splash/
+    - presentation/
+      - pages/
+        - splash_page.dart
+      - widgets/
+        - splash_logo.dart
+        - splash_background.dart
+        - splash_loader.dart
+        - splash_status_text.dart
+      - providers/
+        - splash_provider.dart
+      - controllers/
+        - splash_controller.dart
+    - domain/
+      - entities/
+      - repositories/
+      - usecases/
+    - data/
+      - repositories/
+      - datasources/
+
+## 5. Başlangıç İşlemleri
+
+Splash açıldığında aşağıdaki işlemler kontrollü şekilde yürütülmeli.
+
+### 5.1 Firebase Initialization
+- Firebase Core başlatılmalı.
+- Firebase yapılandırması doğrulanmalı.
+- Firebase Auth servisi hazırlanmalı.
+- Firestore bağlantısı yapılandırılmalı.
+- Firebase Analytics yapılandırması uygulanmalı.
+- Firebase başlatılamazsa uygulama kontrollü hata ekranına geçebilmeli.
+
+### 5.2 Local Database Initialization
+- Drift veritabanı başlatılmalı.
+- Yerel soru havuzu erişilebilir olmalı.
+- Oyuncunun yerel ilerleme bilgileri yüklenmeli.
+- Elmas bakiyesi okunmalı.
+- Son oyun oturumu kontrol edilmeli.
+- Migration işlemleri uygulanmalı.
+
+### 5.3 Authentication
+- Firebase Auth üzerinden mevcut kullanıcı oturumu kontrol edilmeli.
+- Oturum geçerliyse kullanıcı bilgileri alınmalı.
+- Oturum yoksa giriş/onboarding akışına yönlendirme hazırlanmalı.
+- Google Sign-In entegrasyonu otomatik olarak zorunlu başlatılmamalı.
+- Kullanıcının açık rızası olmadan Google hesabı seçimi veya hesap bağlantısı yapılmamalı.
+
+### 5.4 Player Data
+Kullanıcı oturumu varsa:
+- Player ID
+- Kullanıcı adı
+- Yaş kategorisi
+- Oyuncu seviyesi
+- Toplam kırılan yumurta
+- Mevcut yumurta
+- Elmas bakiyesi
+- Premium durumu
+- Son oyun oturumu
+- Sunucu senkronizasyon durumu
+
+bilgileri yüklenmeli.
+
+### 5.5 Configuration
+- Remote Config kullanılıyorsa yapılandırmalar alınmalı.
+- Reklam yapılandırmaları hazırlanmalı.
+- In-App Purchase servisleri hazırlanmalı.
+- Uygulama sürümü kontrol edilmeli.
+- Bakım modu ve zorunlu güncelleme kontrolü yapılmalı.
+
+Başlangıç ekranında reklam gösterilmemeli.
+
+## 6. Navigation Logic
+
+Splash tamamlandığında aşağıdaki yönlendirme kuralları uygulanmalı.
+
+1. İlk açılış ve onboarding tamamlanmamış:
+   OnboardingPage
+
+2. Onboarding tamamlanmış fakat kullanıcı giriş yapmamış:
+   AuthenticationPage
+
+3. Kullanıcı giriş yapmış fakat profil kurulumu tamamlanmamış:
+   ProfileSetupPage
+
+4. Kullanıcı giriş yapmış ve yaş kategorisi belirlenmemiş:
+   AgeSelectionPage
+
+5. Kullanıcı giriş yapmış ve zorunlu oyun verileri eksik:
+   DataPreparationPage
+
+6. Bütün kontroller tamamlanmış:
+   HomePage
+
+7. Bakım modu aktif:
+   MaintenancePage
+
+8. Zorunlu güncelleme varsa:
+   ForceUpdatePage
+
+Navigation işlemleri GoRouter üzerinden gerçekleştirilmelidir.
+
+Splash ekranına geri dönülmesini önlemek için yönlendirme sonrasında uygun route replacement kullanılmalıdır.
+
+## 7. State Management
+
+Flutter Riverpod kullanılmalı.
+
+SplashController aşağıdaki durumları yönetmeli:
+
+- initial
+- initializing
+- loadingFirebase
+- loadingDatabase
+- checkingAuthentication
+- loadingPlayerData
+- syncingData
+- completed
+- error
+
+State yönetimi UI katmanından ayrılmalı.
+
+Widget içerisinde Firebase, Firestore veya Drift başlangıç işlemleri doğrudan gerçekleştirilmemeli.
+
+## 8. Error Handling
+
+Aşağıdaki hata senaryoları ele alınmalı:
+
+- Firebase bağlantı hatası
+- Yerel veritabanı başlatma hatası
+- Veritabanı migration hatası
+- Kullanıcı oturumu doğrulama hatası
+- Firestore bağlantı hatası
+- İnternet bağlantısı bulunmaması
+- Sunucu senkronizasyon hatası
+- Zorunlu güncelleme gereksinimi
+
+İnternet bağlantısı yoksa temel oyun özellikleri çalışmaya devam edebilmeli.
+
+Firestore senkronizasyonu başarısız olduğunda oyuncunun yerel ilerlemesi kaybolmamalı.
+
+Kritik başlangıç hatalarında yeniden deneme seçeneği sunulmalı.
+
+Hatalar Logger/Talker üzerinden kaydedilmeli. Gerekli durumlarda Sentry kullanılmalı.
+
+## 9. Performance Requirements
+
+- Splash mümkün olduğunca hızlı render edilmeli.
+- Ağ işlemleri ana UI thread'ini bloklamamalı.
+- Ağır veri işlemleri uygun isolate veya arka plan mekanizmalarında yürütülmeli.
+- Aynı initialization işlemi birden fazla kez başlatılmamalı.
+- Gereksiz API çağrıları yapılmamalı.
+- Görseller optimize edilmiş asset formatlarında tutulmalı.
+- Başlangıç işlemleri Future.wait gibi kontrollü paralel işlemlerle optimize edilmeli.
+- Bağımlı işlemlerde sıralama korunmalı.
+
+Splash için sabit bir bekleme süresi uygulanmamalı. Gerekli başlangıç işlemleri tamamlandığında yönlendirme yapılmalı.
+
+## 10. Responsive Design
+
+- Telefon ve tablet boyutlarına uyumlu olmalı.
+- Farklı ekran oranlarında logo merkezde kalmalı.
+- Küçük ekranlarda taşma oluşmamalı.
+- ScreenUtil veya projede belirlenen responsive altyapı kullanılmalı.
+- SafeArea dikkate alınmalı.
+
+## 11. Accessibility
+
+- Logo için semantic label tanımlanmalı.
+- Loading durumu ekran okuyuculara bildirilmeli.
+- Renk kontrastı yeterli olmalı.
+- Animasyonlar erişilebilirlik ayarlarına uyum sağlamalı.
+
+## 12. Testing
+
+Unit Test:
+- Initialization başarı durumu
+- Firebase hata durumu
+- Database hata durumu
+- Authentication kontrolü
+- Kullanıcı yönlendirme kararları
+
+Widget Test:
+- Logo görünürlüğü
+- Loading indicator görünürlüğü
+- Loading durumunun güncellenmesi
+- Hata ekranının gösterilmesi
+- Responsive görünüm
+
+Integration Test:
+- İlk uygulama açılışı
+- Kayıtlı kullanıcı açılışı
+- Oturumu olmayan kullanıcı açılışı
+- Çevrimdışı açılış
+- Firestore senkronizasyon hatası
+
+## 13. Development Rules
+
+- Clean Architecture kurallarına uyulmalı.
+- UI, business logic ve data access birbirinden ayrılmalı.
+- Firebase işlemleri doğrudan Widget içerisinde yapılmamalı.
+- Repository Pattern kullanılmalı.
+- Dependency Injection Riverpod üzerinden yönetilmeli.
+- GoRouter merkezi routing altyapısı olmalı.
+- Magic number kullanılmamalı.
+- Renkler, boyutlar ve animasyon süreleri merkezi olarak tanımlanmalı.
+- Kod tekrarından kaçınılmalı.
+- Her widget tek bir sorumluluğa sahip olmalı.
+- Null safety kurallarına uyulmalı.
+- Loading ve error durumları eksiksiz ele alınmalı.
+
+## 14. Completion Criteria
+
+Splash Screen aşağıdaki koşullar sağlandığında tamamlanmış kabul edilir:
+
+- [ ] Tasarım bütün desteklenen ekranlarda düzgün çalışıyor.
+- [ ] Logo ve animasyonlar sorunsuz çalışıyor.
+- [ ] Firebase başlatılıyor.
+- [ ] Drift veritabanı başlatılıyor.
+- [ ] Kullanıcı oturumu kontrol ediliyor.
+- [ ] Oyuncu verileri yükleniyor.
+- [ ] Çevrimdışı açılış destekleniyor.
+- [ ] Hata yönetimi çalışıyor.
+- [ ] GoRouter yönlendirmeleri doğru çalışıyor.
+- [ ] Unit ve Widget testleri başarılı.
+- [ ] Splash ekranı uygulama başlangıcında yalnızca bir kez çalışıyor.
+
+**ÖNEMLİ:** Splash ekranı yalnızca başlangıç işlemlerini koordine eder. Oyun mantığı, elmas ekonomisi, yumurta ilerlemesi ve soru yönetimi bu modülde bulunmamalıdır.
